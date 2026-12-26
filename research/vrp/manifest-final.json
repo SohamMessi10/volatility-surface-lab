@@ -1,0 +1,8 @@
+{
+  "source": "Yahoo ^GSPC, ^VIX",
+  "first_date": "1999-01-04",
+  "last_date": "2026-12-24",
+  "rows": 7038,
+  "index_days_without_vix": 0,
+  "sha256": "93e35f8419b666093f8dd19b2590e2049d75f0101cb93e4e4447781d08fd35c7"
+}
