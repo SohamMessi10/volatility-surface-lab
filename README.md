@@ -14,11 +14,12 @@ The numerical core (Black–Scholes, implied-vol solver, Heston pricer, SVI fit,
 written on top of numpy and scipy. Measured results are in [Measured results](#6-measured-results);
 known weaknesses are in [Limitations](#9-limitations-and-future-work).
 
-Demo: the report pages are in `docs/`. Once GitHub Pages is enabled for the repository, they are
-served at <https://sohammessi10.github.io/volatility-surface-lab/> (noisy market) and
-<https://sohammessi10.github.io/volatility-surface-lab/clean.html> (noise-free market). The source
-files are [`docs/index.html`](docs/index.html) and [`docs/clean.html`](docs/clean.html). Pages is
-not enabled yet: the repository owner has to turn it on (see [Enabling the demo](#enabling-the-demo)).
+**[Live demo](https://sohammessi10.github.io/volatility-surface-lab/)**: an interactive explorer of
+the surface. There is also a [noise-free report](https://sohammessi10.github.io/volatility-surface-lab/clean.html).
+Both are served by GitHub Pages from `docs/`.
+
+Research: [does implied volatility exceed the volatility that follows, after costs?](#variance-risk-premium)
+A pre-registered backtest on real S&P 500 and VIX history.
 
 ## 1. The problem
 
@@ -138,12 +139,17 @@ fetch      fetch a real option chain from Yahoo Finance (needs volsurface[fetch]
 `vsl run --help` options: `--outdir`, `--plotlyjs {inline,cdn}`, `--title`, `--noise`, `--seed`,
 `--v0`, `--kappa`, `--theta`, `--xi`, `--rho`, `--spot`, `--r`, `--q`, `--expiries`.
 
-### Enabling the demo
+### Daily SPY snapshots (macOS)
 
-The demo files are committed under `docs/`. GitHub Pages has to be enabled by the repository
-owner: Settings, Pages, Build and deployment, Deploy from a branch, branch `main`, folder `/docs`.
-The demo pages load plotly.js 4.1.1 from `cdn.plot.ly`. That CDN was not reachable from the build
-container, so the live render has to be checked once Pages is on.
+Yahoo serves current option chains only, so a history has to be saved day by day:
+
+```bash
+pip install -e ".[fetch]"
+python -m volsurface.snapshot               # save today's chain, after 16:15 New York time
+bash scripts/install_snapshot_mac.sh        # do it automatically on weekdays
+```
+
+Snapshots go to `data/snapshots/`, which is git-ignored, and can be passed to `vsl calibrate`.
 
 ## 4. Math summary
 
@@ -248,6 +254,8 @@ flowchart LR
 | `arbitrage.py` | Durrleman butterfly check, calendar check, violation intervals with in/out-of-quoted-range flag |
 | `plotting.py` | Plotly 3D surface, smile panels, fit-error table, HTML report (inline or CDN plotly.js) |
 | `cli.py` | `vsl` subcommands, argument parsing, exit codes |
+| `vrp.py` | Variance risk premium study: trades, costs, block bootstrap, run-once final test |
+| `snapshot.py` | Saves one end-of-day SPY chain per trading day |
 | `fetch.py` | Optional Yahoo chain via yfinance; forward and discount factor implied by put–call parity |
 
 ## 6. Measured results
@@ -378,9 +386,54 @@ What the numbers say:
 - **Arbitrage:** none inside the quoted ranges; 6 butterfly and 4 calendar violations in the
   extrapolated wings of the [−1.5, 1.5] check grid.
 
+### Variance risk premium
+
+**Question:** does implied volatility exceed the volatility that follows by enough to pay the cost
+of selling it? **Trade:** each cycle, sell one-month S&P 500 variance at the VIX and hold it for 21
+trading days. The hypothesis, parameters, costs and pass/fail test were committed
+[before any result was computed](research/vrp/PREREGISTRATION.md).
+
+**Status: development period only. The final test, on 2019 to 2026, has not been run, so there is no
+out-of-sample result yet.**
+
+Development period: 227 non-overlapping trades, February 1999 to December 2018. Profit is in vol
+points per unit of vega notional, with 95% block-bootstrap intervals.
+
+| Rule | Cost per trade | Mean profit | Sharpe | Winning trades | Worst trade |
+|---|---|---|---|---|---|
+| Always short | 0 | 2.58 [1.26, 3.58] | 1.11 [0.37, 2.73] | 83% | -81.0 |
+| **Always short** | **1.0 (expected)** | **1.58 [0.26, 2.58]** | **0.68 [0.08, 1.95]** | **81%** | **-82.0** |
+| Always short | 2.0 | 0.58 [-0.74, 1.58] | 0.25 [-0.22, 1.18] | 74% | -83.0 |
+| Only if VIX > trailing vol | 0 | 2.62 [1.87, 3.32] | 1.77 [1.07, 2.78] | 72% | -30.7 |
+| Only if VIX > trailing vol | 1.0 (expected) | 1.76 [1.02, 2.44] | 1.20 [0.59, 2.06] | 70% | -31.7 |
+| Only if VIX > trailing vol | 2.0 | 0.89 [0.16, 1.56] | 0.61 [0.10, 1.32] | 64% | -32.7 |
+
+- **The premium is there.** Implied averaged 20.0 against 16.2 realized, and was higher in 83% of
+  trades.
+- **It depends on cost.** At double the expected cost, always short is no longer clearly profitable.
+  The 1.0-point cost is an assumption, not a measurement.
+- **The tail is the risk.** The trade opened on 2008-09-19 sold at 32.1 and realized 78.9. It lost
+  about as much as 52 average trades earn.
+- **The filter is not proven.** It skipped 30 trades, including the worst one, but its gain over
+  always short is 0.17 [-0.50, 1.32] points per trade, which does not pass the pre-registered test.
+- Buying and holding the index over the same cycles has a Sharpe ratio of 0.34 [-0.07, 0.82],
+  without dividends. Across all 22 possible start days, always short averages 1.14 to 1.73 points.
+
+Two rules were tested, with no parameter search. VIX is close to, but not exactly, a price at which
+variance can be sold, margin is ignored, and with losses this rare the intervals are likely too
+narrow. All figures: [`results-dev.json`](research/vrp/results-dev.json).
+
+```bash
+pip install -e ".[research]"
+python -m volsurface.vrp fetch-dev && python -m volsurface.vrp dev    # the table above
+python -m volsurface.vrp fetch && python -m volsurface.vrp final      # 2019 to 2026, runs once
+```
+
+Prices are not committed; `manifest-*.json` records their source, dates and SHA-256.
+
 ## 7. Verification
 
-`pytest` collects 148 tests across 10 modules; all pass locally and in CI. Hypothesis is used for property tests.
+`pytest` collects 173 tests across 12 modules; all pass locally on Linux with Python 3.13. Hypothesis is used for property tests.
 Because Hypothesis draws new examples on every run, the property tests were also run under 40
 different seeds with no failures. That stress run is how a flaky tolerance was found and fixed:
 near the money with small total vol, the put price $e^k\Phi(-d_2) - \Phi(-d_1)$ subtracts two
@@ -398,6 +451,8 @@ numbers close to 0.5, and the test's tolerance now uses the condition number of 
 | `plotting` | Figure traces; surface grid includes expiries and does not extrapolate; interpolated variance monotone in T; violation markers; CDN and inline HTML; HTML escaping |
 | `cli` | End-to-end commands; CSV input; CDN and inline; arbitrage exit code; missing, malformed and invalid inputs; usage errors; output directories created; `fetch` error paths |
 | `fetch` | Expiry filtering and tenor selection; ATM parity recovers the forward, including with an American early-exercise premium on ITM puts; OTM selection; bad-quote, min-bid and spread filters; retry with backoff; fallback with no two-sided strikes; JSON round trip. All against a fake chain |
+| `vrp` | Hand-calculated profit; no look-ahead; no overlapping trades; bootstrap; data checks; final test runs once. Made-up prices |
+| `snapshot` | One file per trading day; skips early runs and closed days; rate conversion. Fake chain |
 
 **CI** (`.github/workflows/ci.yml`): on push to `main`, pull requests and manual dispatch, a matrix
 of Python 3.12 and 3.13 runs `ruff check .`, `ruff format --check .` and `pytest -q`.
@@ -494,7 +549,7 @@ volatility-surface-lab/
 │   ├── bench.py                 reproduces the timings and accuracy figures
 │   └── results.json             output of bench.py on the machine named above
 ├── docs/                        GitHub Pages demo
-│   ├── index.html               noise 1, seed 3
+│   ├── index.html               interactive explorer
 │   ├── clean.html               noise 0
 │   └── img/                     screenshots used in this README
 ├── src/volsurface/
@@ -506,8 +561,13 @@ volatility-surface-lab/
 │   ├── arbitrage.py
 │   ├── plotting.py
 │   ├── cli.py
-│   └── fetch.py
-├── tests/                       10 test modules
+│   ├── fetch.py
+│   ├── vrp.py
+│   └── snapshot.py
+├── research/vrp/                pre-registration, data manifest, results
+├── scripts/                     macOS snapshot scheduler
+├── tests/                       12 test modules
+├── PROJECT_ROADMAP.md           what is next and why
 ├── PROGRESS.md                  milestone ledger with measurements
 ├── pyproject.toml
 └── LICENSE

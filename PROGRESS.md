@@ -18,7 +18,7 @@ Linux x86_64, Intel Xeon @ 2.30 GHz, 4 vCPU, Python 3.12.3, numpy 2.5.4, scipy 1
 | 5 | Raw SVI per-expiry calibration (constraints + Lee wing bound exact, 18-start least squares) | VERIFIED | `tests/test_svi.py`, `tests/test_pipeline.py` |
 | 6 | Static-arbitrage checks: Durrleman butterfly, calendar total variance | VERIFIED | `tests/test_arbitrage.py`, `tests/test_pipeline.py` |
 | 7 | CLI `vsl` (generate / calibrate / check / plot / run) + interactive HTML report | VERIFIED | `tests/test_cli.py`, `tests/test_plotting.py`, rendered in headless Chromium at 1280 px and 390 px |
-| 7b | GitHub Pages demo from `/docs` | BLOCKED | Pages files committed; enabling Pages needs a repo-settings change this session cannot make (see README) |
+| 7b | GitHub Pages demo from `/docs` | VERIFIED | Live on 2026-12-26: page text loads at sohammessi10.github.io/volatility-surface-lab; the 3D render was not checked by eye |
 | 9 | README (math, architecture, measured results, design notes) | VERIFIED | Numbers cross-checked against `benchmarks/results.json`; Mermaid diagram rendered with mermaid 11.12; example commands executed |
 | 8 | `vsl fetch` (real SPY chain via yfinance, optional extra) | VERIFIED | Offline tests with a fake chain (`tests/test_fetch.py`); live run on 2026-11-19: 949 SPY quotes, 6 expiries (see "Live SPY run" below) |
 
@@ -185,3 +185,12 @@ Linux x86_64, Intel Xeon @ 2.30 GHz, 4 vCPU, Python 3.12.3, numpy 2.5.4, scipy 1
   raised max RMSE to 0.62 and lowered inside-bid-ask to 182/949. Raw SVI lacks the flexibility.
 - Arbitrage: none inside quoted ranges; 6 butterfly + 4 calendar violations in extrapolated wings.
 - No quote data committed (`data/` is git-ignored); only aggregate statistics are recorded.
+
+### Roadmap step 1: variance risk premium and snapshots (2026-12-26)
+- Branch `claude/vibrant-fermat-uc40ge` has no unmerged commits (merged in PR #3).
+- VRP development period: VERIFIED. 227 trades; numbers in `research/vrp/results-dev.json`. Trade
+  count, mean, Sharpe, worst trade and filter result were matched by a separate pandas calculation.
+- VRP final period (2019 to 2026): BLOCKED. Yahoo is not reachable from the build container, so
+  `fetch` has only been tested with a fake ticker. Nothing from 2019 on was read into the study.
+- Daily snapshot: IMPLEMENTED. Tested with a fake chain; not yet run against Yahoo, and the launchd
+  installer has not been run on a Mac.
