@@ -190,7 +190,10 @@ Linux x86_64, Intel Xeon @ 2.30 GHz, 4 vCPU, Python 3.12.3, numpy 2.5.4, scipy 1
 - Branch `claude/vibrant-fermat-uc40ge` has no unmerged commits (merged in PR #3).
 - VRP development period: VERIFIED. 227 trades; numbers in `research/vrp/results-dev.json`. Trade
   count, mean, Sharpe, worst trade and filter result were matched by a separate pandas calculation.
-- VRP final period (2019 to 2026): BLOCKED. Yahoo is not reachable from the build container, so
-  `fetch` has only been tested with a fake ticker. Nothing from 2019 on was read into the study.
-- Daily snapshot: IMPLEMENTED. Tested with a fake chain; not yet run against Yahoo, and the launchd
-  installer has not been run on a Mac.
+- VRP final period (2019 to 2026): VERIFIED, both rules FAILED the pre-registered test. Run once on
+  the author's Mac on 2026-12-26 with Yahoo data (7,038 rows, checksum in
+  `research/vrp/manifest-final.json`). 91 trades; always short at expected cost: mean -0.02
+  [-5.55, 3.32]. Trade count, dates and mean strike were matched separately using the NYSE calendar
+  and the VIX mirror, as were the worst trade's dates and realized vol (88.05 in the result file).
+- Daily snapshot: VERIFIED that the macOS schedule on the author's Mac saved the first real SPY chain
+  on 2026-12-28. The quotes in that file have not been reviewed.

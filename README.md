@@ -19,7 +19,7 @@ the surface. There is also a [noise-free report](https://sohammessi10.github.io/
 Both are served by GitHub Pages from `docs/`.
 
 Research: [does implied volatility exceed the volatility that follows, after costs?](#variance-risk-premium)
-A pre-registered backtest on real S&P 500 and VIX history.
+Not reliably: a pre-registered backtest on real S&P 500 and VIX data failed its out-of-sample test.
 
 ## 1. The problem
 
@@ -393,39 +393,53 @@ of selling it? **Trade:** each cycle, sell one-month S&P 500 variance at the VIX
 trading days. The hypothesis, parameters, costs and pass/fail test were committed
 [before any result was computed](research/vrp/PREREGISTRATION.md).
 
-**Status: development period only. The final test, on 2019 to 2026, has not been run, so there is no
-out-of-sample result yet.**
+**Answer: not reliably. Both rules failed the final test.** Implied volatility was higher than what
+followed in most months, but after costs one crash wiped out eight years of profit.
 
-Development period: 227 non-overlapping trades, February 1999 to December 2018. Profit is in vol
+Final period, run once: 91 non-overlapping trades, January 2019 to December 2026. Profit is in vol
 points per unit of vega notional, with 95% block-bootstrap intervals.
 
 | Rule | Cost per trade | Mean profit | Sharpe | Winning trades | Worst trade |
 |---|---|---|---|---|---|
-| Always short | 0 | 2.58 [1.26, 3.58] | 1.11 [0.37, 2.73] | 83% | -81.0 |
-| **Always short** | **1.0 (expected)** | **1.58 [0.26, 2.58]** | **0.68 [0.08, 1.95]** | **81%** | **-82.0** |
-| Always short | 2.0 | 0.58 [-0.74, 1.58] | 0.25 [-0.22, 1.18] | 74% | -83.0 |
-| Only if VIX > trailing vol | 0 | 2.62 [1.87, 3.32] | 1.77 [1.07, 2.78] | 72% | -30.7 |
-| Only if VIX > trailing vol | 1.0 (expected) | 1.76 [1.02, 2.44] | 1.20 [0.59, 2.06] | 70% | -31.7 |
-| Only if VIX > trailing vol | 2.0 | 0.89 [0.16, 1.56] | 0.61 [0.10, 1.32] | 64% | -32.7 |
+| Always short | 0 | 0.98 [-4.55, 4.32] | 0.14 [-0.38, 3.89] | 82% | -218.4 |
+| **Always short** | **1.0 (expected)** | **-0.02 [-5.55, 3.32]** | **-0.00 [-0.46, 2.97]** | **78%** | **-219.4** |
+| Always short | 2.0 | -1.02 [-6.55, 2.32] | -0.14 [-0.54, 2.05] | 76% | -220.4 |
+| Only if VIX > trailing vol | 0 | 0.91 [-4.55, 4.07] | 0.13 [-0.39, 3.77] | 71% | -218.4 |
+| Only if VIX > trailing vol | 1.0 (expected) | 0.04 [-5.38, 3.16] | 0.01 [-0.46, 2.99] | 69% | -219.4 |
+| Only if VIX > trailing vol | 2.0 | -0.83 [-6.22, 2.27] | -0.12 [-0.53, 2.17] | 67% | -220.4 |
 
-- **The premium is there.** Implied averaged 20.0 against 16.2 realized, and was higher in 83% of
-  trades.
-- **It depends on cost.** At double the expected cost, always short is no longer clearly profitable.
-  The 1.0-point cost is an assumption, not a measurement.
-- **The tail is the risk.** The trade opened on 2008-09-19 sold at 32.1 and realized 78.9. It lost
-  about as much as 52 average trades earn.
-- **The filter is not proven.** It skipped 30 trades, including the worst one, but its gain over
-  always short is 0.17 [-0.50, 1.32] points per trade, which does not pass the pre-registered test.
-- Buying and holding the index over the same cycles has a Sharpe ratio of 0.34 [-0.07, 0.82],
-  without dividends. Across all 22 possible start days, always short averages 1.14 to 1.73 points.
+Development period: 227 trades, February 1999 to December 2018, at the expected cost of 1.0.
 
-Two rules were tested, with no parameter search. VIX is close to, but not exactly, a price at which
-variance can be sold, margin is ignored, and with losses this rare the intervals are likely too
-narrow. All figures: [`results-dev.json`](research/vrp/results-dev.json).
+| Rule | Mean profit | Sharpe | Winning trades | Worst trade |
+|---|---|---|---|---|
+| Always short | 1.58 [0.26, 2.58] | 0.68 [0.08, 1.95] | 81% | -82.0 |
+| Only if VIX > trailing vol | 1.76 [1.02, 2.44] | 1.20 [0.59, 2.06] | 70% | -31.7 |
+
+- **The gap between implied and realized barely changed.** Averages were 20.0 against 16.2 in
+  development and 20.2 against 16.3 in the final period. What changed was the tail.
+- **One trade decided the result.** Variance sold on 2020-02-21 at 17.1 realized about 88 by
+  2020-03-23. Without it the other 90 trades average about +2.4 points after costs. That is a
+  description made after the fact, not a result: the crash is the risk the seller is paid to take.
+- **The filter gave no protection.** Before the crash VIX was above trailing volatility, so the
+  filter was on for the worst trade. Avoiding the 2008 loss in development did not carry over.
+  Its gain over always short was 0.06 [-0.76, 1.21] points per trade.
+- **Buying and holding the index did better.** Over the same 91 cycles its Sharpe ratio was 0.68
+  [0.08, 1.63], without dividends, against -0.00 for always short.
+- **The start day matters.** Across all 22 possible start days, always short averages -0.50 to 1.65
+  points in the final period (1.14 to 1.73 in development).
+- **The development intervals were too narrow,** as the pre-registration warned. The final mean is
+  below the lower end of the development interval: a bootstrap cannot draw a crash larger than any
+  in its sample.
+
+Two rules were tested, with no parameter search. The 1.0-point cost is an assumption. VIX is close
+to, but not exactly, a price at which variance can be sold. Losses were not capped and margin is
+ignored. Drawdowns and all other figures are in
+[`results-dev.json`](research/vrp/results-dev.json) and
+[`results-final.json`](research/vrp/results-final.json).
 
 ```bash
 pip install -e ".[research]"
-python -m volsurface.vrp fetch-dev && python -m volsurface.vrp dev    # the table above
+python -m volsurface.vrp fetch-dev && python -m volsurface.vrp dev    # 1999 to 2018
 python -m volsurface.vrp fetch && python -m volsurface.vrp final      # 2019 to 2026, runs once
 ```
 

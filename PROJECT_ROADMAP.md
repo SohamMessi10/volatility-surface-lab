@@ -46,10 +46,11 @@ Corrections after reading the repos:
 - [ ] Finish the current expansion. Check the branch claude/vibrant-fermat-uc40ge for unmerged work.
   *2026-12-26: that branch is fully merged. The statistical arbitrage section is still open; its code is not in this repo.*
 - [x] Turn on GitHub Pages. The report is already in docs/, so this is the quickest live demo.
-- [ ] Save a daily SPY snapshot with vsl fetch. Start early, because Yahoo gives current chains, not history.
-  *2026-12-26: `volsurface.snapshot` and a Mac scheduler are written; not yet run against Yahoo.*
-- [ ] Research question: is implied volatility higher than the volatility that follows, after costs? Use VIX and SPY daily history for the long backtest, and the saved snapshots as a later check.
-  *2026-12-26: pre-registered, development period done; the final test on 2019 to 2026 has not been run.*
+- [x] Save a daily SPY snapshot with vsl fetch. Start early, because Yahoo gives current chains, not history.
+  *2026-12-26: `volsurface.snapshot` and a Mac scheduler are installed on the Mac.*
+  *2026-12-28: the first real snapshot was saved by the schedule.*
+- [x] Research question: is implied volatility higher than the volatility that follows, after costs? Use VIX and SPY daily history for the long backtest, and the saved snapshots as a later check.
+  *2026-12-26: pre-registered and run on S&P 500 and VIX history. Both rules failed the final test. The snapshot check comes later, once enough days are saved.*
 
 Done when: the demo link works and the README has an out-of-sample result with costs.
 
