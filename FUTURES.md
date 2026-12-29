@@ -257,3 +257,41 @@ header-only calendar when the absence of events has been verified.
 timestamp
 2026-02-26T14:00:00-05:00
 ```
+
+## Model choices
+
+- **Blue tick.** Calculate simple five-minute returns in basis points. Fit
+  `r_NQ = a + b × r_ES + c × r_ZN + error` by least squares on the previous 120 valid
+  returns. Use current ES and ZN returns to explain the current NQ move. Multiply the
+  previous NQ close by `1 + fitted_return / 10000`. Subtract fitted from actual return
+  for the signed gap. Training can span sessions, but no return bridges a missing bar.
+- **Checks.** Require the gap's absolute rank to meet the selected threshold (90% by
+  default), its sign to match `(bid size − ask size) / (bid size + ask size)`, and
+  a lower rolling RMSE from adding this queue term to the model. The latter comparison
+  requires all 663 preceding paired, walk-forward errors. Each fit excludes its own
+  observation. No missing depth is imputed. This queue convention and the training window
+  are explicit research choices because the narrated model's exact specification is unknown.
+- **Path.** Signed area of the last 12 uninterrupted five-minute increments on the
+  cumulative ES and NQ log-price path measures its orientation. A positive sign can
+  be consistent with an ES-first move in co-moving markets. Neither causal leadership
+  nor within-bar event order follows from the sign. This is a diagnostic only.
+- **Frozen gap.** At entry t, hold the two return sensitivities fixed and apply them
+  to the next factor moves. Add
+  `10000 × [ΔNQ − NQ_t × (b × ΔES/ES_t + c × ΔZN/ZN_t)] / NQ_(t−1)`
+  to the entry gap. This uses the original denominator and adds no new intercept.
+  A smaller absolute value counts as narrower. A move through zero can be profitable
+  even if the gap ends farther away.
+- **Two-leg outcome.** For a nonzero gap let `s = −sign(gap)`. Mark `s` NQ contracts
+  and `−s × round(b × 20 × NQ_t / (50 × ES_t))` ES contracts to the next close, rounding
+  halves away from zero. ZN remains an unhedged explanatory factor. Charge $2.50 per
+  contract per side and half a tick per fill by default. One NQ tick is $5 and one ES
+  tick is $12.50. The assumptions are adjustable. Concurrent closing fills, latency,
+  spreads, queue priority and passive impact would require executable quotes and trades.
+  The replay neither submits orders nor simulates a fill engine.
+
+## Verification
+
+`python -m pytest -q` runs the Python suite and checks browser fit parity if Node.js is
+available. `node --test tests/test_*.js` exercises the
+offline importer and simulator, including future-price isolation, session boundaries,
+non-overlap, transaction costs, small samples and matched hedge statistics.
