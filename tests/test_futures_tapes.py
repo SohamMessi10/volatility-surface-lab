@@ -66,3 +66,10 @@ def book(tmp_path):
 def test_locked_quote(book, ask):
     with pytest.raises(ValueError, match="bid < ask"):
         book(f"14:02Z,100,{ask},7,4")
+
+
+def test_right_closed_interval(book):
+    first, second = book("14:00Z,100,101,4,5", "14:05Z,100,101,8,5", "14:10Z,100,101,8,7")
+    assert (first.ofi, second.ofi) == (4, -2)
+    assert first.ask_size == 5
+    assert second.ask_size == 7
