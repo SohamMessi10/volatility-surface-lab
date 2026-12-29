@@ -86,3 +86,14 @@ test('a realized range on either endpoint counts as a hit', () => {
   assert.equal(metrics.naive.coverage, 200 / 3);
   assert.equal(metrics.naive.width, 5);
 });
+
+
+test('overestimates and underestimates offset in bias only', () => {
+  const naive = {point: 10, lo: 5, hi: 15};
+  const study = [{actual: 6, target: '2024-01-02', naive},
+    {actual: 12, target: '2024-01-03', naive}, {}];
+  const {metrics} = rangeComparison(study, ['naive']);
+  assert.equal(metrics.naive.bias, 1);
+  assert.equal(metrics.naive.mae, 3);
+  assert.equal(metrics.naive.rmse, Math.sqrt(10));
+});
