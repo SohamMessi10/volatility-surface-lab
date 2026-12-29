@@ -205,6 +205,35 @@ def test_optional_demo_keeps_market_data_and_simulation_separate(tmp_path, sampl
     assert r["nq_pnl"] + r["contracts"] * r["es_unit"] == 265
 
 
+@pytest.mark.parametrize(
+    "data",
+    [
+        "timestamp,es,nq\n",
+        "timestamp,es,nq,zn\n2026-01-05T14:30,5,5,5\n",
+        "timestamp,es,nq,zn\n2026-01-05T14:31Z,5,5,5\n",
+        "timestamp,es,nq,zn\n2026-01-05T14:30Z,nan,5,5\n",
+        "timestamp,es,nq,zn\n2026-01-05T14:30Z,5,5,5\n2026-01-05T14:30Z,6,6,6\n",
+        "timestamp,es,nq,zn,bid_size\n2026-01-05T14:30Z,5,5,5,1\n",
+        "timestamp,es,nq,zn\n2026-01-05T14:30Z,5,5,5\n",
+    ],
+)
+def test_invalid_input_does_not_create_output(data, tmp_path, capsys):
+    path = tmp_path / "bad.csv"
+    out = tmp_path / "never.html"
+    path.write_text(data)
+    assert main(["--bars", str(path), "-o", str(out)]) == 3
+    assert "volsurface.stat_arb: error:" in capsys.readouterr().err
+    assert not out.exists()
+
+
+def test_cli_rejects_conflicting_sources(tmp_path):
+    output = tmp_path / "replay.html"
+    with pytest.raises(SystemExit) as exc:
+        main(["--bars", "bars.csv", "--yahoo", "2026-01-01", "2026-01-15", "-o", str(output)])
+    assert exc.value.code == 2
+    assert not output.exists()
+
+
 def test_yahoo_joins_on_open_then_labels_close(monkeypatch):
     class Series:
         empty = False
