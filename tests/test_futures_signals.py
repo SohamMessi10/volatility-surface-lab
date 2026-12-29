@@ -74,3 +74,13 @@ def test_notional_hedge(observations):
     for bar, m in zip(bars, models, strict=True):
         if m:
             assert m.hedge * bar.es * 50 == pytest.approx(m.beta_es * bar.nq * 20)
+
+
+def test_absent_calendar(observations):
+    bars, _ = observations
+    subset = bars[:155]
+    absent = analyze(subset, None)[-1]
+    checked = analyze(subset, [])[-1]
+    assert absent.news is None
+    assert checked.news is False
+    assert replace(absent, news=False) == checked
