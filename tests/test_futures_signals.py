@@ -84,3 +84,12 @@ def test_absent_calendar(observations):
     assert absent.news is None
     assert checked.news is False
     assert replace(absent, news=False) == checked
+
+
+def test_constant_depth(observations):
+    bars, baseline = observations
+    plain = [replace(b, bid_size=1, ask_size=1) for b in bars]
+    result = analyze(plain, None)[-1]
+    assert result.rank == baseline[-1].rank
+    assert result.gap == pytest.approx(baseline[-1].gap)
+    assert result.depth_rmse is None
