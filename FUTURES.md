@@ -127,3 +127,49 @@ does not size the ES hedge or change backtest results.
   history. The sensitivity matrix recomputes the trade policy for each cutoff and holding
   period. Selecting a cell changes both settings. Reusing the later period for model
   selection compromises its value as an independent test.
+
+## What happened on historical closes?
+
+A separate Yahoo Finance run used 1,637 synchronized five-minute closes from October 27
+through November 24, 2026. The sample uses ES=F, NQ=F and ZN=F between 09:30 and 16:00
+Eastern. After fitting, building the reference history and requiring a valid next close,
+821 observations remained from November 10–24. The first days supply the warm-up.
+The Analytics table measures hypothetical one-bar changes starting at the signal close.
+
+| Price criterion | Observations | Smaller absolute gap | Mean gross | Mean after assumed costs |
+| --- | ---: | ---: | ---: | ---: |
+| All eligible closes | 821 | 273 (33.3%) | −$11.93 | −$58.51 |
+| Rank ≥ 90% | 79 | 36 (45.6%) | −$14.65 | −$60.98 |
+| Rank ≥ 93% | 53 | 24 (45.3%) | −$10.61 | −$56.93 |
+
+With the default Backtest rules, **83 signals** at the 90th percentile produced
+**68 trades**. Eleven signals arrived during another trade or pending entry. Four
+lacked complete prices. Entering five minutes after the signal and holding for five
+minutes changes which signals can be traded. The difference from Analytics cannot be
+attributed solely to execution timing.
+
+| Matched 5-minute trades | Model hedge | NQ only |
+| --- | ---: | ---: |
+| Total net | +$922.50 | −$830.00 |
+| Mean net per trade | +$13.57 | −$12.21 |
+| Sample standard deviation per trade | $378.95 | $1,160.35 |
+
+The hedge reduced variance by 89.3% in this sample. The paired change averaged
++$25.77 per trade, with a 95% session bootstrap interval from −$294.50 to +$300.52.
+The interval includes zero. Gross P&L of $4,087.50 incurred $3,165 in costs.
+The largest closed-trade drawdown was $3,045. The earlier seven ranked sessions
+made $3,022.50 net across 37 trades. The later four lost $2,100 across 31 trades.
+This is an exploratory comparison on just 11 dates.
+
+The 93rd percentile measures rarity. It gives no direct estimate of the chance of convergence.
+At the 90% cutoff, **35 of 79** large gaps occurred before 10:30 Eastern, although only
+100 of 821 observations came from that period. A pooled threshold may pick up opening
+volatility. A useful next test would rank gaps against the same time of day on earlier
+sessions, then evaluate on untouched dates.
+
+This short exploratory window was chosen to avoid a possible contract change visible in
+December's generic series. The observations share rolling histories. The rows overlap
+by construction, and these means are sensitive to outliers. Yahoo provides generic
+front-month prices with no guarantee of contract continuity. It supplies neither a
+historical queue here nor a scheduled news calendar. **The full three-check rule remains
+untested on market data.** No price data from that run is distributed in this repository.
