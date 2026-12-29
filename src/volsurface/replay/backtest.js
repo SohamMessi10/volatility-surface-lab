@@ -122,6 +122,20 @@ function summarizeTrades(trades) {
   };
 }
 
+// Compare dispersions in dollars on the same entries and exits. No annualization.
+function hedgeRisk(trades) {
+  if (trades.length < 2) return null;
+  function variance(key) {
+    const mean = trades.reduce((sum, t) => sum + t[key], 0) / trades.length;
+    return trades.reduce((sum, t) => sum + (t[key] - mean) ** 2, 0) / (trades.length - 1);
+  }
+  const hedged = variance('net'), alone = variance('unhedged');
+  return {
+    hedgedSD: Math.sqrt(hedged), aloneSD: Math.sqrt(alone),
+    varianceReduction: alone > 0 ? 100 * (1 - hedged / alone) : null
+  };
+}
+
 // Percentile bootstrap of the paired net improvement per trade. Resample whole
 // active sessions to preserve intraday dependence and unequal session sizes.
 function pairedSessionInterval(groups) {
@@ -152,5 +166,5 @@ function pairedSessionInterval(groups) {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = {runBacktest, summarizeTrades};
+  module.exports = {runBacktest, summarizeTrades, hedgeRisk};
 }
