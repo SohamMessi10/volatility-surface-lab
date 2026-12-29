@@ -97,3 +97,15 @@ test('overestimates and underestimates offset in bias only', () => {
   assert.equal(metrics.naive.mae, 3);
   assert.equal(metrics.naive.rmse, Math.sqrt(10));
 });
+
+
+test('every selected forecast needs finite endpoints before scoring', () => {
+  const study = rangeStudy(sessions(72));
+  const initial = rangeComparison(study, ['naive', 'mean']);
+  const index = initial.indices[0];
+  study[index].mean.hi = Infinity;
+  const result = rangeComparison(study, ['naive', 'mean']);
+  assert.equal(result.count, initial.count - 1);
+  assert.ok(!result.indices.includes(index));
+  assert.equal(result.metrics.naive.count, result.metrics.mean.count);
+});
