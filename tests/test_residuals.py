@@ -132,6 +132,24 @@ def test_report_data_excludes_last_unobserved_outcome(sample):
     assert data["rows"][-2]["news"] is None
 
 
+def test_report_distribution_reconstructs_every_rank_before_adding_current_gap(sample):
+    bars, news, focus, estimates = sample
+    data = report_data(bars, news, focus)
+    start = len(bars) - len(data["rows"])
+    history = data["prior_gaps"].copy()
+    assert history == [m.gap for m in estimates[:start] if m is not None][-HISTORY:]
+    for row in data["rows"]:
+        if "gap" not in row:
+            continue
+        past = history[-HISTORY:]
+        if len(past) == HISTORY:
+            smaller = sum(abs(gap) < abs(row["gap"]) for gap in past)
+            assert row["rank"] == 100 * (smaller / HISTORY)
+        else:
+            assert row["rank"] is None
+        history.append(row["gap"])
+
+
 def test_yahoo_joins_on_open_then_labels_close(monkeypatch):
     class Series:
         empty = False
