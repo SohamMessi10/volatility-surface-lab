@@ -6,7 +6,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from volsurface.futures import STEP, Bar, demo
-from volsurface.residuals import FIT, HISTORY, Estimate, analyze, outcome
+from volsurface.residuals import FIT, HISTORY, Estimate, analyze, outcome, report_data
 
 
 @pytest.mark.parametrize(
@@ -143,3 +143,12 @@ def test_treasury_attribution(leg):
 def test_missing_exit(leg, delay):
     start, entry, end, model = leg
     assert outcome(start, entry, replace(end, time=entry.time + delay * STEP), model) == {}
+
+
+def test_trailing_session(observations):
+    bars, _ = observations
+    extra = replace(bars[-1], time=bars[-1].time + timedelta(days=1))
+    report = report_data([*bars, extra], None, None)
+    assert report["focus"] == len(report["rows"]) - 3
+    assert "contracts" not in report["rows"][-2]
+    assert "gap" not in report["rows"][-1]
