@@ -46,3 +46,16 @@ test('delayed entry freezes the signal side and ratio, ignores future outcome fi
   assert.equal(fixed.net, 119);
   assert.equal(fixed.unhedged, 35.5);
 });
+
+test('a pending order and open position block signals, the exit bar permits a new order', () => {
+  const rows = ['10:00', '10:05', '10:10', '10:15', '10:20', '10:25', '10:30']
+    .map(clock => bar(clock, signal));
+  const result = runBacktest(rows, {hold: 10});
+  assert.deepEqual(result.trades.map(t => t.index), [0, 3]);
+  assert.equal(result.trades[0].exit, result.trades[1].signal);
+  assert.equal(result.matched, 7);
+  assert.equal(result.skippedBusy, 4);
+  assert.equal(result.skippedMissing, 1);
+  assert.deepEqual(result.trades.map(t => t.equity), [-45, -90]);
+  assert.deepEqual(result.trades.map(t => t.drawdown), [-45, -90]);
+});
