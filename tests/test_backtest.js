@@ -85,3 +85,18 @@ test('date and time filters apply to the signal, including the start and end dat
   const later = runBacktest(rows, {...dates, window: 'later'});
   assert.deepEqual(later.trades.map(t => t.index), [13]);
 });
+
+test('missing entry, interior bar, invalid price, missing ratio and midnight invalidate the path', () => {
+  const samples = [
+    [bar('09:30', signal), bar('09:40'), bar('09:45')],
+    [bar('10:00', signal), bar('10:05'), bar('10:15')],
+    [bar('10:00', signal), bar('10:05', {es: null}), bar('10:10')],
+    [bar('10:00', {...signal, hedge: null}), bar('10:05'), bar('10:10')],
+    [bar('23:50', signal), bar('23:55'), bar('00:00', {}, '2026-02-27')]
+  ];
+  for (const rows of samples) {
+    assert.deepEqual(runBacktest(rows, {delay: 0, hold: 10}), {
+      matched: 1, skippedBusy: 0, skippedMissing: 1, trades: []
+    });
+  }
+});
