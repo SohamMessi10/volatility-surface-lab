@@ -27,3 +27,10 @@ def test_equal_instants():
     second = replace(first, time=datetime.fromisoformat("2026-06-01T10:00-04:00"))
     with pytest.raises(ValueError, match="strictly increasing"):
         analyze([first, second], None)
+
+
+@pytest.mark.parametrize(("bid", "ask"), [(1, None), (0, 2), (float("nan"), 1), (2, float("inf"))])
+def test_depth_validation(bid, ask):
+    bar = Bar(datetime(2025, 1, 2, tzinfo=UTC), 10, 20, 30, bid, ask)
+    with pytest.raises(ValueError, match="sizes together"):
+        analyze([bar], None)
