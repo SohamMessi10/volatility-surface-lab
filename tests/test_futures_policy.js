@@ -41,3 +41,12 @@ test('a rank on the cutoff qualifies, a missing direction never does', () => {
     assert.equal(runBacktest(tape({gap})).matched, 0);
   }
 });
+
+
+test('baseline policies can run before a fitted hedge is available', () => {
+  const rows = tape({hedge: null});
+  assert.equal(runBacktest(rows, {hedge: 'two'}).trades[0].esQty, -2);
+  const trade = runBacktest(rows, {hedge: 'none'}).trades[0];
+  assert.equal(trade.esQty, 0);
+  assert.equal(trade.net, trade.unhedged);
+});
