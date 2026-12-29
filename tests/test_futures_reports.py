@@ -51,3 +51,11 @@ def test_alias(tmp_path, option, capsys):
     assert main([*args, option, str(csv), "-o", str(alias)]) == 3
     assert "output must differ" in capsys.readouterr().err
     assert csv.read_text() == "preserve original data"
+
+
+def test_missing_path(tmp_path, capsys):
+    path = tmp_path / "missing.csv"
+    page = tmp_path / "report.html"
+    assert main(["--daily", str(path), "-o", str(page)]) == 3
+    assert path.name in capsys.readouterr().err
+    assert not page.exists()
