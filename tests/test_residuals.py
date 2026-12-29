@@ -55,6 +55,24 @@ def test_fit_rank_and_rmse_do_not_see_future(sample):
     assert old.rmse == pytest.approx(np.sqrt(np.mean(np.square(previous))))
 
 
+def test_calendar_boundaries_and_gaps(sample):
+    bars, news, _, estimates = sample
+    i = next(i for i, b in enumerate(bars) if b.time == news[-1])
+    assert [s.news for s in estimates[i - 2 : i + 5]] == [
+        False,
+        True,
+        True,
+        True,
+        True,
+        True,
+        False,
+    ]
+    j = next(j for j in range(i, 0, -1) if bars[j].time - bars[j - 1].time != STEP)
+    assert estimates[j] is None
+    assert estimates[j + 1].area is None
+    assert outcome(bars[j - 2], bars[j - 1], bars[j], estimates[j - 1]) == {}
+
+
 def test_area_has_orientation_and_is_scale_invariant():
     p = np.array([[2.0, 3.0], [3.0, 3.0], [3.0, 4.0]])
     area = levy_area(p)
