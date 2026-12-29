@@ -1,0 +1,160 @@
+/* Research controls share the light paper and dark chart of the original lab. */
+.testLayout { display:grid; grid-template-columns: minmax(266px,24%) minmax(0,1fr); gap:clamp(24px,3vw,48px); align-items:start }
+#testRules { display:flex; flex-direction:column; gap:12px; min-width:0; padding-top:6px }
+#testRules h2 { font-size:19px }
+#testRules .ghost,#testMethod,#testInterval { min-height:24px; color:var(--accent) }
+#testRules .ghost:hover,#testMethod:hover,#testInterval:hover { text-decoration:underline }
+#testRules>.line:first-child { padding-bottom:12px; border-bottom:1px solid var(--line) }
+.testField { display:grid; grid-template-columns:1fr 61%; gap:6px; align-items:center }
+#testRules label,.testCosts { font-size:14px; font-weight:490; color:var(--ink) }
+#testRules select { width:100%; min-width:0; height:36px; min-height:36px; border-radius:7px; padding-inline:8px; font-size:13px }
+.customDates { display:grid; grid-template-columns:1fr 1fr; gap:5px }
+.customDates label { display:grid; grid-template-columns:minmax(0,1fr); gap:5px }
+#testRules .customDates select { padding-inline:3px; font-size:12px }
+#testCoverage { margin-top:-6px }
+#costText { margin-top:5px }
+.smallNote { font-size:13px; line-height:1.5; color:var(--muted) }
+.testSlider { padding-block:13px 8px; border-block:1px solid var(--line) }
+#testCut { margin-top:11px; height:16px }
+#testCutValue { font:530 15px var(--mono); color:var(--accent) }
+.testCosts { border-top:1px solid var(--line); padding-top:11px }
+#uploadAction { align-self:flex-start; margin-top:3px; min-height:35px; font-size:13px }
+#testDisplay { min-width:0; align-self:stretch; display:flex; flex-direction:column }
+.testFigure { flex:1; background:var(--panel); display:flex; flex-direction:column; border-radius:14px; box-shadow:0 1px 0 #1214170a,0 12px 32px -18px #17234636 }
+.testFigure .stageTop { padding-block:19px 10px }
+.testFigure h2 { font-size:20px; font-weight:535 }
+#testMode { background:transparent; border:none; padding:0 }
+#testMode button { font-size:13px; height:29px; font-weight:455 }
+#testLegend { display:flex; column-gap:26px; row-gap:6px; flex-wrap:wrap; padding:2px var(--pad) 9px }
+#testLegend>span { display:inline-flex; align-items:center; gap:7px; color:var(--ink); font-size:13px }
+#testLegend .sample { background:#699aff }
+#testLegend #benchmarkKey .sample { background:#a5afbf }
+#testLegend b { color:var(--fg); font:460 13px var(--mono) }
+#testPlot { position:relative; margin:0 13px; flex:1; min-height:clamp(276px,35vh,400px); cursor:crosshair; touch-action:pan-y; user-select:none; -webkit-user-select:none }
+#testPlot svg { position:absolute; inset:0; display:block; width:100%; height:100%; pointer-events:none }
+#testPlot text { font:410 11.5px var(--mono); fill:var(--axis); letter-spacing:-.015em }
+#testPlot p { display:grid; place-items:center; text-align:center; height:100%; position:absolute; inset:0; color:var(--ink); font-size:15px }
+#tradeCursor { margin-top:15px; border-top:1px solid var(--line); min-height:52px; padding:5px var(--pad); font-size:13px; color:var(--ink) }
+#tradeDetail { font:435 12.5px var(--mono); line-height:1.6; text-wrap:balance }
+#inspectTrade { color:var(--accent); font-weight:480; gap:3px; min-height:32px }
+#inspectTrade .ico { width:14px }
+#inspectTrade:hover { color:white }
+.testMetrics { display:grid; margin:0; grid-template-columns:.7fr 1.15fr 1fr .95fr 1.08fr; border:1px solid var(--line); border-top:0; border-radius:0 0 14px 14px; padding:22px var(--pad) }
+.testMetrics div+div { padding-left:clamp(12px,1.5vw,24px); border-left:1px solid var(--line) }
+.testMetrics dt { color:var(--muted); font-size:13px }
+.testMetrics dd { font-size:clamp(19px,1.67vw,27px); letter-spacing:-.037em; line-height:1.3; font-weight:555; margin:5px 0 0; overflow-wrap:anywhere }
+#testAudit { margin-top:13px; gap:8px; font-size:13px; color:var(--muted) }
+#testMethod .ico,#testInterval .ico { width:15px }
+.testBottom { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,3fr); gap:clamp(25px,4.1vw,66px); margin-top:32px }
+.testBottom section { border-top:1px solid var(--edge); padding-top:22px; min-width:0 }
+.testBottom h2 { font-size:22px; font-weight:570 }
+#deltaLine { margin-block:18px 12px }
+#testDelta { font-size:28px; letter-spacing:-.04em }
+#testRange .line { font:430 12px var(--mono); color:var(--muted) }
+.scaleTrack { margin-block:15px 10px; height:5px; background:var(--line); position:relative }
+.scaleTrack:before { content:""; position:absolute; height:18px; width:1px; top:-7px; left:50%; background:var(--axis) }
+.scaleTrack span { position:absolute; height:100%; background:color-mix(in srgb,var(--brand) 60%,transparent) }
+.scaleTrack i { width:11px; height:11px; position:absolute; background:var(--accent); border-radius:50%; top:-3px; transform:translateX(-50%) }
+#evidence { margin-top:15px; font-size:13px }
+#testRisk { width:100%; margin-top:10px; font-size:14px; min-height:30px }
+#testRisk span { display:inline-flex; align-items:center; gap:6px; color:var(--muted) }
+#testRisk .ico { width:15px; color:var(--accent) }
+#testRisk:hover span { color:var(--accent) }
+#testRisk b { font:500 14px var(--mono) }
+.pnlBridge { border-top:1px solid var(--line); padding-top:12px; margin-top:18px; color:var(--muted); font-size:14px }
+.pnlBridge .line { min-height:31px }
+.pnlBridge b { font:500 14px var(--mono); color:var(--fg) }
+#testGrid { display:grid; grid-template-columns:.69fr repeat(5,1fr); gap:4px; margin:17px 0 10px; font:460 13px var(--mono); letter-spacing:-.035em }
+#testGrid span { display:flex; justify-content:center; align-items:center; font:480 13px var(--sans); color:var(--muted); min-height:28px }
+#testGrid span:nth-child(6n+1) { justify-content:flex-start }
+#testGrid button { height:42px; border-radius:4px; color:var(--fg); background:color-mix(in srgb,var(--shade) var(--weight),var(--panel)); min-width:0; overflow:hidden }
+#testGrid button[aria-pressed=true] { box-shadow:inset 0 0 0 2px var(--accent); font-weight:650 }
+#testGrid button:hover { box-shadow:inset 0 0 0 1px var(--fg) }
+#testCaveat { margin-top:26px; font-size:13px; max-width:112ch }
+#importDialog { line-height:1.6; font-size:14px }
+#importExtra { margin-top:14px }
+#importExtra summary { color:var(--accent); cursor:pointer; font-weight:500 }
+#importExtra p { font-size:13px; margin-top:8px }
+#importDialog pre { font:415 12px/1.8 var(--mono); padding:11px 12px; border-radius:7px; background:var(--faint); white-space:pre-wrap; overflow-wrap:anywhere }
+#dropTarget { margin-top:18px; padding:18px; border:1px dashed var(--hair); border-radius:9px; cursor:pointer }
+#dropTarget:hover { border-color:var(--accent) }
+#priceFile { margin-top:13px; width:100%; font-size:13px; cursor:pointer }
+#priceFile::file-selector-button { color:white; border:none; background:#2c56d6; border-radius:30px; padding:9px 12px; margin-right:9px; cursor:pointer }
+#importStatus:not(:empty) { padding-top:13px }
+@media(max-width:1060px) {
+  .topbar { gap:25px }
+  nav { gap:20px }
+  .testLayout { column-gap:24px }
+  .testMetrics { padding-inline:14px }
+  .testMetrics dt { font-size:12px }
+  .testMetrics dd { font-size:18px }
+}
+@media(max-width:910px) {
+  .testLayout { display:flex; flex-direction:column; gap:20px }
+  #testRules { width:100%; display:grid; grid-template-columns:1fr 1fr; align-items:center; column-gap:15px; padding:0 }
+  #testRules>.line:first-child,.testSlider { grid-column:1/-1 }
+  .customDates { grid-column:1/-1; grid-row:3 }
+  .testField { grid-template-columns:1fr 65% }
+  #testCoverage { margin:0 }
+  .testCosts { border-top:none; padding:0 }
+  #costText { margin-top:0 }
+  .testBottom { gap:26px }
+  #testPlot { min-height:250px }
+  #testGrid { font-size:12px }
+  .testMetrics dd { font-size:22px }
+  #uploadAction { justify-self:start; margin:0 }
+}
+@media(max-width:830px) {
+  .topbar { gap:12px }
+  nav { gap:14px }
+  .topbar .tools { gap:6px }
+  .testBottom { grid-template-columns:1fr }
+}
+@media(max-width:658px) {
+  #tabs { justify-content:space-between; gap:9px }
+  .inWorkspace #tabs { gap:13px }
+  .topbar { gap:0 }
+  .testLayout { gap:18px }
+  #testRules { gap:10px 12px }
+  #testRules .testField { display:flex; flex-direction:column; align-items:start; min-width:0; gap:3px }
+  #testRules label,.testCosts { font-size:13px }
+  #testRules select { padding-inline:6px; font-size:13px }
+  .testSlider { padding-block:8px 3px }
+  #testCoverage { font-size:12px }
+  .testCosts { align-self:start }
+  #costText { font-size:12px }
+  #uploadAction { grid-column:1/-1; margin:0; font-size:12px }
+  #testPlot { min-height:216px; margin-inline:7px }
+  #testPlot text { font-size:10px }
+  .testFigure h2 { font-size:16px }
+  .testFigure .stageTop { padding-block:13px 8px; gap:5px }
+  #testMode button { font-size:11px; padding:0 7px }
+  #testLegend { column-gap:15px }
+  #testLegend .sample { width:11px }
+  #testLegend>span,#testLegend b { font-size:11px; gap:5px }
+  #tradeDetail,#inspectTrade { font-size:11px }
+  #tradeDetail { text-wrap:pretty }
+  .testMetrics { display:flex; justify-content:space-between; flex-wrap:wrap; gap:12px; padding:14px }
+  .testMetrics dd { margin-top:2px; font-size:18px }
+  .testMetrics div+div { border:none; padding:0 }
+  #testGrid { gap:3px; font-size:clamp(10px,2.85vw,13px) }
+  #testGrid span { font-size:11px }
+  #testGrid button { height:38px }
+  #testAudit { font-size:12px }
+}
+@media(max-width:503px) {
+  .testMetrics { display:grid; grid-template-columns:auto auto auto; gap:12px 6px }
+  .testMetrics div:last-child { grid-column:2/-1 }
+  .inWorkspace .topbar { gap:0; flex-wrap:wrap }
+  .inWorkspace #tabs { width:100%; order:2; height:38px }
+  .inWorkspace .topbar .tools { margin:0 0 0 auto; padding-top:4px }
+  .inWorkspace .topbar #theme { display:inline-flex }
+  .inWorkspace .topbar #export { width:auto; gap:6px }
+  .inWorkspace .topbar #export span { display:inline; font-size:12px }
+}
+@media(max-width:365px) {
+  #testRules select { font-size:12px }
+  .testFigure .stageTop { flex-wrap:wrap }
+  #testMode button { padding:0 5px }
+  #testGrid { font-size:10px }
+}

@@ -1,0 +1,148 @@
+/* Shared research view. All spacing and colors inherit the surface lab theme. */
+.rMeta {margin:-8px 0 16px; font-size:14px; color:var(--muted)}
+.rLayout {display:grid; grid-template-columns:minmax(0,1fr) minmax(320px,27%); gap:clamp(25px,3vw,50px)}
+.rMarket {border-radius:14px; padding-top:15px; box-shadow:0 12px 32px -18px #17234636}
+.rToolbar,.rValues,.rLegend,.rRead {padding-inline:var(--pad)}
+.rToolbar .tools {gap:3px}
+.rToolbar .icon {width:29px}
+.rToolbar .picker {gap:6px;font-size:13px}
+.rToolbar .picker .ico {width:15px}
+.rToolbar .ghost {padding-left:10px}
+#rModel {min-height:33px; border-radius:7px; background:var(--raise); padding-inline:10px; font-size:14px}
+.rValues {display:grid; grid-template-columns:1.1fr 1fr 1fr; border-bottom:1px solid var(--line);margin-top:23px; padding-bottom:18px}
+.rValues div {display:flex; flex-direction:column;gap:3px}
+.rValues div+div {border-left:1px solid var(--line);padding-left:clamp(16px,2.5vw,40px)}
+.rValues span {color:var(--muted);font-size:13px}
+.rValues b {font-size:clamp(21px,2vw,30px);letter-spacing:-.035em; font-weight:525}
+#rPoint {color:#90b3ff}
+.rLegend {padding-block:9px}
+.rLegend .keys {font-size:13px;gap:18px}
+.ribbon {height:11px;background:#527fff42;border:1px solid #729fff5e;border-radius:2px}
+#rPeriod {border:0;background:transparent;padding:0}
+#rPeriod button {font-size:12px;padding-inline:10px;height:27px}
+#rPlot {flex:1;min-height:clamp(232px,28vh,336px)}
+#rPlot text,.rScatters text {fill:var(--axis);font:420 11.5px var(--mono)}
+.rRead {min-height:50px;border-top:1px solid var(--line);margin-top:14px;color:var(--ink);font:420 12px var(--mono)}
+.rRead button {font-family:var(--sans);color:var(--accent)}
+.rSizer {padding-top:6px;color:var(--ink)}
+.rSizer h2,.rBottom h2 {font-size:21px;font-weight:570;color:var(--fg)}
+.rSizer .caption,.rBottom .caption {font-size:13px}
+.rSizer label,.rResults .line {display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px;margin-top:12px}
+.rSizer input {background:var(--panel);border:1px solid var(--edge);border-radius:7px;min-width:0;width:47%;height:38px;text-align:right;padding:0 9px}
+.rSizer input::placeholder {font-size:13px;color:var(--muted)}
+.rResults,#rSpecs {border-top:1px solid var(--line);padding-top:6px;margin-top:17px}
+#rSpecs {padding-top:12px;margin-bottom:16px}
+.rResults b {font:500 15px var(--mono);color:var(--fg)}
+#riskQty {font:540 22px var(--mono);color:var(--accent)}
+#riskNote {margin-top:15px}
+#riskMethod,.rBridge .ghost,.factorJump .ghost,#factorReplay,#regimeRange,#rMethod {color:var(--accent)}
+.rBridge {padding:15px 0 21px;font-size:14px;color:var(--muted)}
+.rBridge .btn {font-size:13px;min-height:34px}
+.rBottom {display:grid; grid-template-columns:minmax(0,1.52fr) minmax(0,1fr);gap:clamp(20px,3.5vw,50px)}
+.rBottom section {border-top:1px solid var(--edge);padding-top:20px}
+#rScores td,#rScores th {padding:12px 10px;font-size:13px}
+#rRows tr,#regimeRows tr {cursor:pointer}
+#rRows tr.chosen,#regimeRows tr.chosen {background:var(--accent-fill);color:var(--accent)}
+#rRows tr:hover,#regimeRows tr:hover {background:var(--faint)}
+#rRows button:hover,#regimeRows button:hover {color:var(--accent)}
+.rScatters {display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:22px 0 10px}
+.rScatters .line {font-size:13px;gap:4px;flex-wrap:wrap}
+.rScatters b {font:500 14px var(--mono);color:var(--accent)}
+.rScatters svg {width:100%;height:auto}
+.rScatters span {color:var(--muted);font-size:12px}
+#rangeEmpty {padding:36px;max-width:820px}
+#rangeEmpty .tools {margin-top:22px;flex-wrap:wrap}
+#rangeImport p {margin:14px 0;color:var(--ink);line-height:1.6;font-size:14px}
+#rangeImport pre {font-size:13px;white-space:pre-wrap;background:var(--faint);padding:12px}
+#rangeImport input {max-width:100%;font-size:14px}
+#rangeImport input::file-selector-button {border:0;border-radius:24px;padding:10px 15px;background:#2c56d6;color:white;cursor:pointer}
+#regimePanel {margin-top:26px}
+#regimeNote {margin-top:-6px}
+.factorJump {color:var(--muted);font-size:12px;margin-top:10px}
+#factorDate {font-size:13px;color:var(--muted)}
+.factorLayout {display:grid;grid-template-columns:1.2fr 1fr;gap:5%;margin-top:14px}
+#factorBars>div {display:grid;grid-template-columns:130px 1fr 98px;gap:10px;align-items:center;font-size:14px;min-height:38px}
+#factorBars b {font:450 13px var(--mono);text-align:right}
+#factorBars i {height:9px;position:relative;background:var(--faint)}
+#factorBars i i {position:absolute}
+#factorBars>div>i:after {content:'';height:23px;background:var(--axis);position:absolute;left:50%;width:1px}
+@media(max-width:1110px){
+ .topbar {gap:23px} nav{gap:16px}
+ .rBottom {grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
+ .rLayout {grid-template-columns:minmax(0,1fr) 290px;gap:20px}
+ .rValues div+div {padding-left:13px}
+ .rValues span {font-size:12px}
+ .rSizer h2 {font-size:18px}
+ .rToolbar .tools {gap:0}
+}
+@media(max-width:980px){
+ .rBottom,.rLayout,.factorLayout {grid-template-columns:minmax(0,1fr);gap:22px}
+ .rSizer {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:15px}
+ .rSizer>.line,#rSpecs,.rResults,#riskNote,#riskMethod {grid-column:1/-1}
+ #rSpecs {margin-bottom:0}
+ .rSizer label {flex-direction:column;align-items:stretch;font-size:13px}
+ .rSizer input {width:100%;text-align:left}
+ .rResults {display:flex;justify-content:space-between}
+ .rResults .line {display:grid;font-size:13px}
+ #riskMethod {justify-self:start}
+ .rScatters svg {max-height:200px}
+ .inspector .context {flex-wrap:wrap} .context .fact {width:25%}
+}
+@media(min-width:791px) and (max-width:910px){
+ .topbar {gap:12px} nav {gap:11px} nav button {font-size:13px}
+ .topbar .tools {gap:4px} .topbar .brand,.topbar .brand a {font-size:14px}
+}
+@media(max-width:680px){
+ .inWorkspace .topbar {flex-wrap:wrap;gap:0}
+ .inWorkspace #tabs {order:2;width:100%;height:38px;justify-content:space-between}
+ .inWorkspace .topbar .tools {margin:3px 0 0 auto}
+ #tabs,.inWorkspace #tabs {gap:6px}
+ #tabs button {font-size:clamp(11px,3.2vw,13px)}
+ .rMeta,.rBridge,.rToolbar,.rLegend {flex-wrap:wrap;gap:5px;font-size:12px}
+ .rMeta {margin-bottom:9px}
+ .rToolbar,.rValues,.rLegend,.rRead {padding-inline:13px}
+ .rToolbar .picker {font-size:12px}
+ .rToolbar .tools {width:100%}
+ #rLatest {margin-left:auto}
+ .rValues {margin-top:10px;grid-template-columns:1fr 1.15fr;row-gap:6px;padding-bottom:10px}
+ .rValues div:last-child {grid-column:1/-1;flex-direction:row;align-items:center;gap:9px;padding:0;border:none}
+ .rValues div:last-child b {font:450 12px var(--mono)}
+ .rValues b {font-size:19px}
+ .rLegend .keys {font-size:11px;gap:10px}
+ .rLegend .keys span {gap:4px}
+ #rPeriod button {font-size:11px;padding:0 5px}
+ #rPlot {margin-inline:5px;min-height:210px}
+ #rPlot text {font-size:10px}
+ .rRead {font-size:11px;padding-block:6px}
+ .rRead button {font-size:12px}
+ .rSizer {column-gap:9px}
+ .rSizer label {font-size:12px;justify-content:end}
+ .rSizer input {font-size:13px;padding-inline:5px}
+ .rSizer input::placeholder {font-size:11px}
+ .rResults {display:grid;grid-template-columns:1fr 1fr}
+ .rBridge {gap:10px}
+ #rScores td,#rScores th {font-size:12px;padding:10px 6px}
+ #rScores tr>:last-child {display:none}
+ #rangeEmpty {padding:16px}
+ #factorBars>div {grid-template-columns:95px 1fr 80px;font-size:12px}
+ #factorBars b {font-size:11px}
+ .factorJump {flex-wrap:wrap;gap:0}
+ .rScatters {gap:12px}
+ .inspector .context {row-gap:12px}
+ .context .fact {width:50%}
+ #regimeNote {margin:0;font-size:12px}
+}
+@media(max-width:365px){
+ #tabs,.inWorkspace #tabs {gap:4px}
+ #tabs button {font-size:10.5px}
+ .rSizer {grid-template-columns:minmax(0,1fr)}
+ .rSizer label {flex-direction:row;justify-content:space-between}
+ .rSizer input {width:48%}
+}
+.inWorkspace [data-tab=range],.inWorkspace .dailyView #tabs {display:none}
+.inWorkspace .dailyView .topbar {min-height:45px}
+#rReadout {text-wrap:balance}
+
+.rScatters>div {min-width:0}
+.inWorkspace .dailyView .topbar {display:flex;justify-content:flex-end}
+.inWorkspace .dailyView .topbar .tools {margin-left:auto}
