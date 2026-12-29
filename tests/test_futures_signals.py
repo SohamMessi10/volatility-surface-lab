@@ -6,7 +6,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from volsurface.futures import STEP, Bar, demo
-from volsurface.residuals import FIT, HISTORY, analyze
+from volsurface.residuals import FIT, HISTORY, Estimate, analyze, outcome
 
 
 @pytest.mark.parametrize(
@@ -102,3 +102,19 @@ def test_scale(observations):
     assert result.rank == models[-1].rank
     assert result.fair == pytest.approx(2 * models[-1].fair)
     assert result.hedge == pytest.approx(2 * models[-1].hedge)
+
+
+@pytest.fixture
+def leg():
+    first = Bar(datetime(2026, 6, 2, 14, 0, tzinfo=UTC), 100, 200, 110)
+    entry = replace(first, time=first.time + STEP)
+    end = replace(entry, time=entry.time + STEP, nq=202, es=101)
+    model = Estimate(201, -50, 95, 1, 0, 1.5, None, None, None, None)
+    return first, entry, end, model
+
+
+@pytest.mark.parametrize(("ratio", "expected"), [(1.5, 2), (-1.5, -2), (-0.49, 0), (0.5, 1)])
+def test_rounding(leg, ratio, expected):
+    start, entry, end, model = leg
+    result = outcome(start, entry, end, replace(model, hedge=ratio))
+    assert result["contracts"] == expected
