@@ -1,5 +1,6 @@
 """Futures research invariants. No test depends on Yahoo or external data."""
 
+import json
 import sys
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
@@ -10,6 +11,7 @@ import pytest
 
 from volsurface.futures import STEP, Bar, Quote, add_quotes, demo, fetch_bars, flow_change
 from volsurface.residuals import FIT, HISTORY, analyze, levy_area, outcome, report_data
+from volsurface.stat_arb import main
 
 
 @pytest.fixture(scope="module")
@@ -148,6 +150,34 @@ def test_report_distribution_reconstructs_every_rank_before_adding_current_gap(s
         else:
             assert row["rank"] is None
         history.append(row["gap"])
+
+
+def test_cli_local_csv_and_simulation(tmp_path, sample):
+    bars, _, _, _ = sample
+    path = tmp_path / "out" / "replay.html"
+    inputs = tmp_path / "bars.csv"
+    inputs.write_text(
+        "timestamp,es,nq,zn\n"
+        + "".join(f"{b.time.isoformat()},{b.es},{b.nq},{b.zn}\n" for b in bars)
+    )
+    assert main(["--bars", str(inputs), "-o", str(path)]) == 0
+    html = path.read_text(encoding="utf-8")
+    payload = json.loads(html.split('type="application/json">', 1)[1].split("</script>", 1)[0])
+    assert payload["source"] == "CSV"
+    assert payload["rows"][-1]["queue"] is None
+    assert "demo" not in payload
+    assert 'href="index.html"' not in html
+    explorer = path.with_name("index.html")
+    explorer.write_bytes(b"<title>Original options explorer</title>")
+    assert main(["--simulate", "--link-options", "-o", str(path)]) == 0
+    assert explorer.read_bytes() == b"<title>Original options explorer</title>"
+    html = path.read_text(encoding="utf-8")
+    assert '"simulation":true' in html
+    assert 'href="index.html"' in html
+    assert "<script src=" not in html
+    assert "data:font/woff2;base64," in html
+    assert "SIL OPEN FONT LICENSE" in html
+    assert "{{" not in html
 
 
 def test_yahoo_joins_on_open_then_labels_close(monkeypatch):
