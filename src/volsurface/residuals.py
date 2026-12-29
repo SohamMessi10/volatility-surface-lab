@@ -4,12 +4,12 @@ from __future__ import annotations
 
 import math
 from collections import deque
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import datetime
 
 import numpy as np
 
-from .futures import STEP, Bar
+from .futures import ET, STEP, Bar
 
 FIT = 120
 HISTORY = 663
@@ -132,3 +132,54 @@ def outcome(prev: Bar, entry: Bar, end: Bar, model: Estimate) -> dict:
         "es_unit": -side * ES_POINT * ds,
         "contracts": math.floor(abs(model.hedge) + 0.5) * int(np.sign(model.hedge)) if side else 0,
     }
+
+
+def report_data(bars: list[Bar], news: list[datetime] | None, focus: int | None) -> dict:
+    estimates = analyze(bars, news)
+    eligible = [i for i, m in enumerate(estimates) if m and m.rank is not None]
+    if not eligible:
+        raise ValueError(
+            f"need {FIT + HISTORY + 1} valid 5m returns with independent ES and ZN variation"
+        )
+    if focus is None:
+        # Show the most recent *pair* so the initial view can display both legs.
+        focus = next(
+            (
+                i
+                for i in reversed(eligible)
+                if i + 1 < len(bars) and bars[i + 1].time - bars[i].time == STEP
+            ),
+            eligible[-1],
+        )
+    # Include context for the first selectable close, even if it is mid-session.
+    start = max(0, eligible[0] - 78)
+    # Seed the chart's rolling distribution strictly before the first displayed bar.
+    prior_gaps = [m.gap for m in estimates[:start] if m is not None][-HISTORY:]
+    rows = []
+    for i in range(start, len(bars)):
+        b, m = bars[i], estimates[i]
+        row = dict(
+            time=b.time.astimezone(ET).isoformat(timespec="minutes"),
+            es=b.es,
+            nq=b.nq,
+            zn=b.zn,
+            queue=b.queue,
+            ofi=b.ofi,
+        )
+        if m:
+            row.update(asdict(m))
+            if i + 1 < len(bars) and m.rank is not None:
+                row.update(outcome(bars[i - 1], b, bars[i + 1], m))
+        rows.append(row)
+    return dict(rows=rows, focus=focus - start, fit=FIT, history=HISTORY, prior_gaps=prior_gaps)
+
+
+def _feed(bars: list[Bar], news: list[datetime] | None, focus: int | None, source: str) -> dict:
+    if source not in {"simulated", "CSV", "Yahoo Finance"}:
+        raise ValueError("unknown replay source")
+    data = report_data(bars, news, focus)
+    data["simulation"] = source == "simulated"
+    data["source"] = source
+    data["first"] = bars[0].time.astimezone(ET).date().isoformat()
+    data["last"] = bars[-1].time.astimezone(ET).date().isoformat()
+    return data
