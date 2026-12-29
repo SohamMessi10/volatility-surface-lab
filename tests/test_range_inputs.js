@@ -44,3 +44,10 @@ test('rejects malformed files, invalid OHLC, ambiguous dates and invalid volatil
     [csv.replace('close','close,vxn').replace('102\n','102,20%\n'),/vxn must/]
   ]) assert.throws(()=>parseRangeCSV(input),error);
 });
+
+test('daily import accepts 10,000 observations and rejects the next',()=>{
+  const sample = Array.from({length:10001},(_,i)=>
+    new Date(Date.UTC(1980,0,i+1)).toISOString().slice(0,10)+',100,103,99.5,102');
+  assert.equal(parseRangeCSV([rows[0],...sample.slice(0,-1)].join('\n')).length,10000);
+  assert.throws(()=>parseRangeCSV([rows[0],...sample].join('\n')),/10,000/);
+});
