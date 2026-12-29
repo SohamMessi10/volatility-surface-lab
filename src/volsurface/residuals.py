@@ -115,3 +115,20 @@ def analyze(bars: list[Bar], news: list[datetime] | None) -> list[Estimate | Non
         )
         errors.append((gap, depth_error))
     return out
+
+
+def outcome(prev: Bar, entry: Bar, end: Bar, model: Estimate) -> dict:
+    """One-bar markout at closing prices. Freeze the factor exposures at the signal."""
+    if end.time - entry.time != STEP:
+        return {}
+    side = -int(np.sign(model.gap))
+    dn = end.nq - entry.nq
+    ds = end.es - entry.es
+    dz = end.zn - entry.zn
+    factor_move = entry.nq * (model.beta_es * ds / entry.es + model.beta_zn * dz / entry.zn)
+    return {
+        "remaining": model.gap + BP * (dn - factor_move) / prev.nq,
+        "nq_pnl": side * NQ_POINT * dn,
+        "es_unit": -side * ES_POINT * ds,
+        "contracts": math.floor(abs(model.hedge) + 0.5) * int(np.sign(model.hedge)) if side else 0,
+    }
