@@ -92,6 +92,65 @@ function runBacktest(rows, opts = {}, prior = new Map()) {
   return {trades, matched, skippedBusy, skippedMissing};
 }
 
+function summarizeTrades(trades) {
+  const count = trades.length;
+  const sessions = new Map();
+  let net = 0, gross = 0, cost = 0, unhedged = 0, wins = 0, peak = 0, maxDrawdown = 0;
+  for (const t of trades) {
+    net += t.net;
+    gross += t.gross;
+    cost += t.cost;
+    unhedged += t.unhedged;
+    if (t.net > 0) wins++;
+    // Rebase to zero when summarizing a slice of the original trade history.
+    peak = Math.max(peak, net);
+    maxDrawdown = Math.min(maxDrawdown, net - peak);
+    const day = t.signal.slice(0, 10);
+    if (!sessions.has(day)) sessions.set(day, {delta: 0, count: 0});
+    const group = sessions.get(day);
+    group.delta += t.net - t.unhedged;
+    group.count++;
+  }
+  const days = sessions.size;
+  return {
+    count, net, gross, cost,
+    mean: count ? net / count : null,
+    winRate: count ? 100 * wins / count : null,
+    maxDrawdown, unhedged,
+    delta: count ? (net - unhedged) / count : null,
+    days, interval: days >= 5 ? pairedSessionInterval([...sessions.values()]) : null
+  };
+}
+
+// Percentile bootstrap of the paired net improvement per trade. Resample whole
+// active sessions to preserve intraday dependence and unequal session sizes.
+function pairedSessionInterval(groups) {
+  // Local xorshift32 seed makes repeated evaluations of the same sample identical.
+  let seed = 0x9e3779b9;
+  function draw() {
+    seed ^= seed << 13;
+    seed ^= seed >>> 17;
+    seed ^= seed << 5;
+    return groups[Math.floor((seed >>> 0) / 4294967296 * groups.length)];
+  }
+  const samples = [];
+  for (let i = 0; i < 2000; i++) {
+    let delta = 0, count = 0;
+    for (let j = 0; j < groups.length; j++) {
+      const day = draw();
+      delta += day.delta;
+      count += day.count;
+    }
+    samples.push(delta / count);
+  }
+  samples.sort((a, b) => a - b);
+  function quantile(p) {
+    const pos = p * (samples.length - 1), lo = Math.floor(pos);
+    return samples[lo] + (pos - lo) * (samples[lo + 1] - samples[lo]);
+  }
+  return [quantile(0.025), quantile(0.975)];
+}
+
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = {runBacktest};
+  module.exports = {runBacktest, summarizeTrades};
 }
