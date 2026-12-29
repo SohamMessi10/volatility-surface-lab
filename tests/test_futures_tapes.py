@@ -38,3 +38,11 @@ def test_spreadsheet_export(tmp_path):
         b'\xef\xbb\xbf"zn","timestamp","nq","es"\r\n"101.5","2026-01-05T10:05-05:00","20","10"\r\n'
     )
     assert read_bars(path) == [Bar(datetime(2026, 1, 5, 15, 5, tzinfo=UTC), 10, 20, 101.5)]
+
+
+@pytest.mark.parametrize("row", ["2026-04-06T14:00Z,10,20", "2026-04-06T14:00Z,10,20,30,40"])
+def test_row_width(tmp_path, row):
+    path = tmp_path / "bars.csv"
+    path.write_text("timestamp,es,nq,zn\n" + row + "\n")
+    with pytest.raises(ValueError, match="column count at line 2"):
+        read_bars(path)
