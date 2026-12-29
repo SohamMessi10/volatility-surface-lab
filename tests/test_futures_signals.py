@@ -60,3 +60,10 @@ def test_rank_start(observations):
     available = [m for m in models if m]
     assert all(m.rank is None for m in available[:HISTORY])
     assert available[HISTORY].rank is not None
+
+
+def test_price_reconciliation(observations):
+    bars, models = observations
+    for i, m in enumerate(models):
+        if m:
+            assert m.fair + m.gap * bars[i - 1].nq / 10_000 == pytest.approx(bars[i].nq)
