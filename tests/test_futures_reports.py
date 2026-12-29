@@ -1,6 +1,7 @@
 """Offline research delivery and command-line input boundaries."""
 
 import json
+from pathlib import Path
 
 import pytest
 
@@ -88,3 +89,10 @@ def test_offline_assets(tmp_path):
     path = tmp_path / "research" / "report.html"
     assert main(["--empty", "-o", str(path)]) == 0
     assert "<script src=" not in path.read_text().lower()
+
+
+def test_published_report(tmp_path):
+    path = tmp_path / "report.html"
+    assert main(["--empty", "--link-options", "-o", str(path)]) == 0
+    published = Path(__file__).resolve().parents[1] / "docs" / "residuals.html"
+    assert published.read_text(encoding="utf-8") == path.read_text(encoding="utf-8")
