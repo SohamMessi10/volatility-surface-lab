@@ -1,14 +1,37 @@
 """Futures research invariants. No test depends on Yahoo or external data."""
 
 import sys
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
 import numpy as np
 import pytest
 
-from volsurface.futures import STEP, Bar, Quote, add_quotes, fetch_bars, flow_change
-from volsurface.residuals import levy_area
+from volsurface.futures import STEP, Bar, Quote, add_quotes, demo, fetch_bars, flow_change
+from volsurface.residuals import HISTORY, analyze, levy_area
+
+
+@pytest.fixture(scope="module")
+def sample():
+    bars, news, focus = demo()
+    return bars, news, focus, analyze(bars, news)
+
+
+def test_fit_rank_and_rmse_do_not_see_future(sample):
+    bars, news, i, estimates = sample
+    modified = [*bars[:i], replace(bars[i], nq=bars[i].nq + 75, bid_size=500)]
+    fitted = analyze(modified, news)
+    assert estimates[:i] == fitted[:i]
+    old, new = estimates[i], fitted[-1]
+    assert new.fair == old.fair
+    assert new.rmse == old.rmse
+    assert new.depth_rmse == old.depth_rmse
+    assert new.gap != old.gap
+    assert new.rank == 100
+    previous = [m.gap for m in estimates[:i] if m][-HISTORY:]
+    assert old.rank == pytest.approx(100 * sum(abs(x) < abs(old.gap) for x in previous) / HISTORY)
+    assert old.rmse == pytest.approx(np.sqrt(np.mean(np.square(previous))))
 
 
 def test_area_has_orientation_and_is_scale_invariant():
