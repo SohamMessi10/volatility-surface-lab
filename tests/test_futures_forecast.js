@@ -109,3 +109,11 @@ test('every selected forecast needs finite endpoints before scoring', () => {
   assert.ok(!result.indices.includes(index));
   assert.equal(result.metrics.naive.count, result.metrics.mean.count);
 });
+
+
+test('duplicate selections cannot double weight observations', () => {
+  const study = rangeStudy(sessions(110));
+  const single = rangeComparison(study, ['ar']);
+  assert.ok(single.count > 0);
+  assert.deepEqual(rangeComparison(study, ['ar', 'ar']), single);
+});
