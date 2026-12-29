@@ -196,3 +196,83 @@ function drawRange(){
   };
   mark(origin);
 }
+function showSize(){
+  if(origin<0) return;
+  const f=forecasts[origin][model];
+  const calc=point=>positionScenario(point,selectedContract,...['riskBudget','riskFraction','riskCost'].map(k=>$(k).valueAsNumber));
+  const s=calc(f.point),stress=calc(f.hi);
+  set('rSpecs',selectedContract+' · $'+(selectedContract==='NQ'?'20':'2')+' per point · 0.25-point tick');
+  set('riskStop',s?fmt(s.stop)+' pts':'—');
+  set('riskOne',s?usd(s.perContract):'—');
+  set('riskQty',s?fmt(s.count,0):'—');
+  set('riskTotal',s?usd(s.risk):'—');
+  set('riskNote',!s?'Enter a positive budget, a stop up to 100% and nonnegative fees plus slippage.':
+    !s.count?'One contract exceeds the budget.':stress?'At the upper range estimate the same budget fits '+stress.count+' contract'+(stress.count===1?'':'s')+'.':'The upper band is still calibrating.');
+}
+function exportRange(){
+  const file=[];
+  const scores=scoreRange();
+  const eligible=new Set(scores.indices);
+  for(let i=0;i<=origin;i++){
+    const row=forecasts[i], d=daily[i];
+    for(const key of rangeKeys){
+      const f=row[key]; if(!f) continue;
+      const actual=i===origin?null:row.actual;
+      file.push({provider:dailySource,window_et:dailySource==='Daily CSV'?'user':'09:00-16:00',as_of:row.date,
+        open:d.open,high:d.high,low:d.low,close:d.close,rv_daily_pct:d.rv,vxn_annual_pct:d.vxn,
+        target:row.target,model:key,training:f.training,calibration:f.calibration,forecast_pts:f.point,
+        low80:f.lo,high80:f.hi,actual_pts:actual,error_pts:actual==null?null:f.point-actual,
+        matched:eligible.has(i)&&Object.hasOwn(scores.metrics,key)});
+    }
+  }
+  downloadRecords(file,'nq-range-'+daily[origin].date+'.csv');
+  toast('Forecasts through '+labelDate(daily[origin].date)+' exported');
+}
+$('rMethod').onclick=()=>{
+  const d=daily[origin],f=forecasts[origin][model];
+  info('NQ range methodology','<p><b>'+labelDate(d.date)+'</b> · High '+fmt(d.high)+' · Low '+fmt(d.low)+' · Close '+fmt(d.close)+'</p>'+
+    '<p>Daily RV '+(d.rv==null?'unavailable':fmt(d.rv,3)+'%')+' · VXN '+(d.vxn==null?'unavailable':fmt(d.vxn)+'%')+'</p>'+
+    (dailySource==='Daily CSV'?'<p>Imported sessions. Verify futures rolls, date alignment and publication times in the source file.</p>':
+    '<p>Yahoo Finance NQ=F hourly bars from 09:00 to 16:00 ET. QQQ timestamps and volume identify full cash sessions. RV is the square root of summed squared hourly log returns from the open, in percent. Cboe VXN uses the previous trading day’s close. The generic futures series may roll.</p>')+
+    '<p>The target is the high minus low of the next eligible session. Missing or shortened sessions can create gaps. This estimate carries no direction.</p>'+
+    '<p>Baselines use the previous range and 20-session mean. AR fits log range relative to prior close using its last value. HAR uses logged 1, 5 and 22-session mean realized volatility. The extension adds log VXN. Regressions use 60–252 resolved observations and convert log forecasts back to points.</p>'+
+    '<p>'+rangeNames[model]+' uses '+f.training+' observations. The 80% interval uses the 10th and 90th percentiles of earlier log errors ('+f.calibration+' available, 40 required, 126 maximum). Coverage measures the fraction of observed ranges inside the band.</p>'+
+    '<p>Scores compare only dates with calibrated forecasts for every scored model. Choosing a model after reviewing results can overstate future performance.</p>');
+};
+$('riskMethod').onclick=()=>info('Sizing assumptions','<p>This user-defined scenario sizes a single NQ or MNQ position. It excludes the ES hedge and does not change the backtest.</p>'+
+  '<p>Multiply the forecast by the selected stop percentage, round up to the next tick and multiply by dollars per point. Add round-trip fees and slippage per contract. Divide the budget by that cost and round down to whole contracts.</p>'+
+  '<p>Stops can fill at worse prices. Margin, gaps and liquidity can change actual risk. Contract specifications from CME Group · <a target="_blank" rel="noopener" href="https://www.cmegroup.com/markets/equities/nasdaq/e-mini-nasdaq-100.contractSpecs.html">NQ</a> · <a target="_blank" rel="noopener" href="https://www.cmegroup.com/markets/equities/nasdaq/micro-e-mini-nasdaq-100.contractSpecs.html">MNQ</a></p>');
+$('rInspect').onclick=()=>goOrigin(inspected);
+$('rModel').onchange=e=>chooseModel(e.target.value);
+$('rDay').onchange=e=>goOrigin(+e.target.value);
+$('rPrev').onclick=()=>goOrigin(origin-1);
+$('rNext').onclick=()=>goOrigin(origin+1);
+$('rLatest').onclick=()=>goOrigin(daily.length-1);
+$('rReplay').onclick=()=>{
+  const day=forecasts[origin].target;
+  if(day!==dateOf(selected())) current=sessions.get(day).ranked[0].i;
+  override=null;switchTab('replay');
+};
+$('rTest').onclick=()=>{switchTab('backtest');$('regimePanel').scrollIntoView({block:'center'})};
+all('#rContract button').forEach(b=>b.onclick=()=>{
+  if(selectedContract!==b.dataset.contract) $('riskCost').value='';
+  selectedContract=b.dataset.contract;press('rContract','contract',selectedContract);showSize();
+});
+all('.rSizer input').forEach(el=>el.oninput=showSize);
+all('#rPeriod button').forEach(b=>b.onclick=()=>{span=+b.dataset.bars;press('rPeriod','bars',span);drawRange()});
+new ResizeObserver(drawRange).observe($('rPlot'));
+$('rangeLoad').onclick=$('emptyDaily').onclick=()=>{
+  $('rFile').value='';set('rError','');$('rRestore').hidden=!dailyUpload;$('rangeImport').showModal();
+};
+$('emptyBars').onclick=openImport;
+$('rFile').onchange=async e=>{
+  const file=e.target.files[0]; if(!file) return;
+  try{
+    if(file.size>4*1024*1024) throw Error('Choose a file smaller than 4 MiB.');
+    const data=parseRangeCSV(await file.text());
+    if(!$('rangeImport').open) return;
+    loadDays(data,'Daily CSV');dailyUpload=data;
+    refreshLinks();$('rangeImport').close();showRange();
+  }catch(err){set('rError',err.message)}
+};
+$('rRestore').onclick=()=>{dailyUpload=null;rangeFeed();$('rangeImport').close();showRange()};
