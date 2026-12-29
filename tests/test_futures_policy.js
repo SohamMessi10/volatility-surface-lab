@@ -101,3 +101,11 @@ test('a no-fill period has no observed means, success rate or hedge interval', (
     assert.equal(summary[name], null);
   }
 });
+
+
+test('resampling whole sessions preserves identical paired effects', () => {
+  const trades = Array.from({length: 5}, (_, i) => ({
+    signal: '2024-01-0' + (i + 1), net: i + 3, unhedged: i, gross: i + 3, cost: 0
+  }));
+  assert.deepEqual(summarizeTrades(trades).interval, [3, 3]);
+});
