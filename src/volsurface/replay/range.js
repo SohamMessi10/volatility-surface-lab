@@ -276,3 +276,55 @@ $('rFile').onchange=async e=>{
   }catch(err){set('rError',err.message)}
 };
 $('rRestore').onclick=()=>{dailyUpload=null;rangeFeed();$('rangeImport').close();showRange()};
+
+function forecastColumns(day){
+  const f=priorByDate.get(day);
+  return {daily_source:f?dailySource:null,range_model:f?model:null,range_origin:f?.origin,
+    forecast_pts:f?.point,range_low80:f?.low,range_high80:f?.high,range_mean20:f?.normal,range_regime:f?.regime};
+}
+function regimeTable(opts,days){
+  const covered=days.filter(day=>priorByDate.get(day)?.regime);
+  $('regimePanel').hidden=!covered.length;
+  set('regimeNote',covered.length?rangeNames[model]+' · '+covered.length+' of '+days.length+' sessions matched.':'No prior forecasts with a 20-session baseline in this sample.');
+  if(!covered.length) return;
+  set('regimeText',rangeNames[model]+' versus the trailing 20-session mean at each prior close. '+covered.length+' of '+days.length+
+    ' sessions matched. Both groups use the current rules and hypothetical fills. Small groups can give misleading results.');
+  $('regimeRows').replaceChildren();
+  for(const [regime,name] of [['wide','Above mean'],['normal','At or below mean']]){
+    const group=runBacktest(rows,{...opts,regime},priorByDate).trades;
+    const s=summarizeTrades(group);
+    const tr=document.createElement('tr');
+    const n=covered.filter(day=>priorByDate.get(day).regime===regime).length;
+    tr.classList.toggle('chosen',opts.regime===regime);
+    tr.innerHTML='<td><button>'+name+'</button></td><td>'+n+'</td><td>'+s.count+'</td><td>'+fixedCash(s.mean)+
+      '</td><td>'+(s.count?cash(s.net):'—')+'</td><td>'+(s.count?cash(s.maxDrawdown):'—')+'</td>';
+    tr.onclick=()=>{$('testRegime').value=regime;showBacktest();window.scrollTo(0,0)};
+    $('regimeRows').append(tr);
+  }
+}
+function showLinks(){
+  const f=priorByDate.get(dateOf(selected()));
+  set('replayRangeValue',f?pts(f.point):'Unavailable');
+  $('replayRange').title=f?rangeNames[model]+' at the '+f.origin+' close':'Open NQ range';
+}
+$('replayRange').onclick=()=>{
+  const f=priorByDate.get(dateOf(selected()));
+  if(f) goOrigin(daily.findIndex(d=>d.date===f.origin)); else switchTab('range');
+};
+function showFactors(){
+  const r=selected(),v=factorBreakdown(rows[current-1],r);
+  if(!v) return;
+  set('factorDate',labelDate(dateOf(r))+' · '+clock(r)+' ET');
+  set('factorResult','NQ moved '+bp(v.actual)+'. ES and ZN with the intercept explain '+bp(v.actual-v.residual)+'. The remaining '+bp(v.residual)+' is the signal in Replay.');
+  const peak=Math.max(Math.abs(v.es),Math.abs(v.zn),Math.abs(v.intercept),Math.abs(v.residual),.01);
+  $('factorBars').innerHTML=[['ES',v.es,r.beta_es],['ZN',v.zn,r.beta_zn],['Intercept',v.intercept],['Residual',v.residual]]
+    .map(([title,x,beta])=>'<div><span>'+title+(beta==null?'':' · β '+signed(beta,2))+'</span><i><i style="left:'+
+      (50+Math.min(x,0)/peak*50)+'%;width:'+Math.abs(x)/peak*50+'%;background:'+
+      (title==='Residual'?'var(--gold)':'var(--brand)')+'"></i></i><b>'+bp(x)+'</b></div>').join('');
+  $('factorPrev').disabled=r===valid[0]; $('factorNext').disabled=r===valid.at(-1);
+}
+$('factorPrev').onclick=()=>move(-1);
+$('factorNext').onclick=()=>move(1);
+$('factorReplay').onclick=()=>switchTab('replay');
+$('factorLink').onclick=()=>{switchTab('analysis');$('factors').scrollIntoView({block:'center'})};
+$('regimeRange').onclick=()=>switchTab('range');
