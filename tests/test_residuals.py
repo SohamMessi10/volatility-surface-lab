@@ -9,13 +9,34 @@ import numpy as np
 import pytest
 
 from volsurface.futures import STEP, Bar, Quote, add_quotes, demo, fetch_bars, flow_change
-from volsurface.residuals import HISTORY, analyze, levy_area
+from volsurface.residuals import HISTORY, analyze, levy_area, outcome
 
 
 @pytest.fixture(scope="module")
 def sample():
     bars, news, focus = demo()
     return bars, news, focus, analyze(bars, news)
+
+
+def test_example_matches_rounding_and_leg_pnl(sample):
+    bars, _, i, estimates = sample
+    entry = bars[i]
+    m = estimates[i]
+    assert round(m.gap, 1) == -5.0
+    assert round(m.rank) == 93
+    assert round(m.hedge, 2) == 1.89
+    assert m.area > 0
+    assert entry.queue == pytest.approx(-0.04)
+    assert m.depth_rmse < m.rmse
+    assert m.news is False
+    result = outcome(bars[i - 1], entry, bars[i + 1], m)
+    assert result["contracts"] == 2
+    assert result["nq_pnl"] == -360
+    assert result["es_unit"] * result["contracts"] == 625
+    assert result["nq_pnl"] + 2 * result["es_unit"] == 265
+    # A new one-bar error is different from the remainder of the entry gap.
+    assert abs(result["remaining"]) < 0.03
+    assert estimates[i + 1].gap > 4
 
 
 def test_fit_rank_and_rmse_do_not_see_future(sample):
