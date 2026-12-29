@@ -57,3 +57,18 @@ test('the first rank needs 120 training returns, 663 earlier errors and one curr
   assert.equal(prior.length,663);
   assert.equal(r.rank,100*(prior.filter(g=>Math.abs(g)<Math.abs(r.gap)).length/663));
 });
+
+test('accepts quoted reordered columns, BOM, CRLF, gaps and daylight saving',()=>{
+  const records = tape.filter((_,i)=>i!==830);
+  const text = [keys,...records].map(r=>[2,0,1,3].map(i=>'"'+r[i]+'"').join(',')).join('\r\n');
+  const {rows,source,simulation} = buildPriceFeed('\uFEFF'+text);
+  assert.equal(source,'CSV');
+  assert.equal(simulation,false);
+  assert.equal(rows.find(r=>r.time.includes('T01:55-05:00')).time,'2026-03-08T01:55-05:00');
+  assert.ok(rows.some(r=>r.time==='2026-03-08T03:00-04:00'));
+  const i = rows.findIndex(r=>Date.parse(r.time)===start+831*300000);
+  assert.equal(rows[i-1].remaining,undefined);
+  assert.equal(rows[i].gap,undefined);
+  assert.equal(rows[i+1].area,null);
+  assert.ok(Number.isFinite(rows[i+12].area));
+});
