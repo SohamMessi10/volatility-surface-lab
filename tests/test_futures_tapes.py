@@ -86,3 +86,10 @@ def test_same_instant(book):
     first, _ = book("14:00Z,100,101,8,5", "14:01Z,100,101,10,5", "14:01Z,100,101,12,4")
     assert first.ofi == 5
     assert first.queue == 0.5
+
+
+def test_unanchored(book):
+    first, second = book("14:03Z,100,101,8,2", "14:08Z,100,101,10,2")
+    assert first.queue == pytest.approx(0.6)
+    assert first.ofi is None
+    assert second.ofi == 2
