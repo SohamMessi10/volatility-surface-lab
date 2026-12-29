@@ -72,3 +72,27 @@ test('accepts quoted reordered columns, BOM, CRLF, gaps and daylight saving',()=
   assert.equal(rows[i+1].area,null);
   assert.ok(Number.isFinite(rows[i+12].area));
 });
+
+test('only forward marks change when future prices change',()=>{
+  const initial = buildPriceFeed(csv(tape,6)).rows;
+  const edited = tape.map(r=>r.slice());
+  edited[911][2] += 300;
+  const updated = buildPriceFeed(csv(edited,6)).rows;
+  const i = initial.findIndex(r=>Date.parse(r.time)===start+910*300000);
+  assert.deepEqual(initial.slice(0,i),updated.slice(0,i));
+  for (const k of ['fair','gap','rank','hedge','queue','area','rmse','depth_rmse'])
+    assert.equal(initial[i][k],updated[i][k]);
+  assert.notEqual(initial[i].remaining,updated[i].remaining);
+  assert.notEqual(initial[i].nq_pnl,updated[i].nq_pnl);
+  assert.ok(Number.isFinite(initial[i].depth_rmse));
+  assert.equal(initial[i].news,null);
+  assert.equal(initial[i].ofi,null);
+});
+
+test('no imputation of absent snapshots',()=>{
+  const missing = tape.map((r,i)=>i===600?[...r.slice(0,4),'','']:r);
+  const {rows,focus} = buildPriceFeed(csv(missing,6));
+  assert.equal(rows[focus].depth_rmse,null);
+  assert.equal(rows[focus].rmse,null);
+  assert.ok(Number.isFinite(rows[focus].rank));
+});
