@@ -24,3 +24,11 @@ test('unknown rules, hedge policies and windows fail explicitly', () => {
     assert.throws(() => runBacktest(tape(), {[key]: 'invalid'}), RangeError);
   }
 });
+
+
+test('fees, slippage and percentile filters are bounded', () => {
+  for (const opts of [{threshold: -1}, {threshold: 101}, {threshold: NaN},
+    {fee: -1}, {fee: Infinity}, {slip: -1}, {slip: NaN}]) {
+    assert.throws(() => runBacktest(tape(), opts), RangeError);
+  }
+});
