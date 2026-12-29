@@ -67,3 +67,11 @@ test('flipping the gap reverses gross returns and preserves round trip costs', (
   assert.equal(short.cost, long.cost);
   assert.equal(short.net + long.net, -2 * long.cost);
 });
+
+
+test('one extra ES contract incurs two fees and two slippage charges', () => {
+  const opts = {fee: 1, slip: 1};
+  const expense = hedge => runBacktest(tape({hedge}), opts).trades[0].cost;
+  assert.equal(expense(0), 12);
+  assert.equal(expense(3) - expense(2), 27);
+});
