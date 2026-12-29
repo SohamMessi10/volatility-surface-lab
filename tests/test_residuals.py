@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 
 from volsurface.futures import STEP, Bar, Quote, add_quotes, demo, fetch_bars, flow_change
-from volsurface.residuals import FIT, HISTORY, analyze, levy_area, outcome
+from volsurface.residuals import FIT, HISTORY, analyze, levy_area, outcome, report_data
 
 
 @pytest.fixture(scope="module")
@@ -122,6 +122,14 @@ def test_quote_aggregation_has_no_lookahead_or_stale_fill(tmp_path):
     assert b.ofi == 30
     assert c.ofi is None
     assert c.queue is None
+
+
+def test_report_data_excludes_last_unobserved_outcome(sample):
+    bars, _, _, _ = sample
+    data = report_data(bars, None, None)
+    assert data["focus"] == len(data["rows"]) - 2
+    assert "remaining" not in data["rows"][-1]
+    assert data["rows"][-2]["news"] is None
 
 
 def test_yahoo_joins_on_open_then_labels_close(monkeypatch):
