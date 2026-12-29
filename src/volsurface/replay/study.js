@@ -109,3 +109,104 @@ function showContribution(s,opts){
     'The interval is '+(a>0?'above':'below')+' zero in this sample. Check stability on fresh sessions.';
   set('evidence',days+reading);
 }
+
+// Recompute the same trade policy for each cell. Never optimize the default selection.
+function drawMatrix() {
+  const {opts}=studyResult;
+  const cuts=[...new Set([80,85,90,95,99,opts.threshold])].sort((a,b)=>a-b);
+  const cells=cuts.flatMap(threshold=>holds.map(hold=>{
+    const selected=threshold===opts.threshold && hold===opts.hold;
+    const ts=selected?studyResult.trades:runBacktest(rows,{...opts,threshold,hold},priorByDate).trades;
+    return {threshold,hold,selected,n:ts.length,mean:ts.length?mean(ts,t=>t.net):null};
+  }));
+  const scale=Math.max(1,...cells.map(c=>Math.abs(c.mean)));
+  const grid=$('testGrid');
+  grid.innerHTML='<span>Rank</span>'+holds.map(h=>'<span>'+h+' min</span>').join('');
+  let selected;
+  const explain=c=>set('gridStatus','Rank ≥ '+c.threshold+'% · '+c.hold+' min · '+c.n+' trades · '+fixedCash(c.mean)+' mean net');
+  for(const c of cells){
+    if(c.selected) selected=c;
+    if(c.hold===holds[0]){
+      const label=document.createElement('span');
+      label.textContent=c.threshold+'%';
+      grid.append(label);
+    }
+    const button=document.createElement('button');
+    button.textContent=c.n?cash(Math.round(c.mean)):'—';
+    button.setAttribute('aria-pressed',String(c.selected));
+    button.setAttribute('aria-label','Rank at least '+c.threshold+'%, '+c.hold+' min, '+c.n+' trades, mean net '+fixedCash(c.mean));
+    button.style.setProperty('--shade',c.mean>=0?'var(--up)':'var(--down)');
+    button.style.setProperty('--weight',c.n?5+20*Math.sqrt(Math.abs(c.mean)/scale)+'%':'0%');
+    button.onfocus=button.onpointerenter=()=>explain(c);
+    button.onblur=button.onpointerleave=()=>explain(selected);
+    button.onclick=()=>{
+      params={...params,threshold:c.threshold};
+      $('testHold').value=c.hold;
+      logPage=0;
+      showBacktest();
+      grid.querySelector('[aria-pressed=true]').focus({preventScroll:true});
+    };
+    grid.append(button);
+  }
+  explain(selected);
+}
+
+function drawStudy(){
+  if(tab!=='backtest'||!studyResult) return;
+  const el=$('testPlot'), w=el.clientWidth,h=el.clientHeight;
+  if(!w||!h) return;
+  const {opts,points,trades}=studyResult;
+  const hedged=opts.hedge!=='none', n=trades.length;
+  set('testChartName',riskMode?'Drawdown':'Cumulative P&L');
+  set('testLegendName',hedged?opts.hedge==='model'?'Model hedge':'Fixed 2 ES':'NQ only');
+  $('benchmarkKey').hidden=!hedged;
+  $('tradeCursor').hidden=$('testLegend').hidden=!n;
+  el.tabIndex=n?0:-1;
+  if(!n){
+    el.onpointermove=el.onpointerdown=el.onclick=el.onkeydown=null;
+    el.innerHTML='<p>No completed trades for these rules.<br>Try a wider date range or a lower cutoff.</p>';
+    return;
+  }
+  const primary=riskMode?'dd':'net', benchmark=riskMode?'benchDD':'bench';
+  const values=points.flatMap(pt=>[pt[primary],pt[benchmark]]);
+  const {lo,hi,ticks,step}=steppedRange(values,5);
+  const left=12,right=w-(w>500?89:72),bottom=h-32;
+  const x=i=>left+i*(right-left)/n;
+  const y=v=>12+(bottom-12)*(hi-v)/(hi-lo);
+  let svg='';
+  for(const tick of ticks){
+    const v=Math.abs(tick)<step*1e-7?0:tick;
+    svg+=svgLine(left,y(v),right,y(v),v===0?'var(--hair)':'var(--grid)')+
+      textAt(right+9,y(v)+4,(v<0?'−':'')+'$'+fmt(Math.abs(v),Number.isInteger(step)?0:2),'start');
+  }
+  const intervals=Math.min(n,w<470?3:6);
+  for(let j=0;j<=intervals;j++){
+    const i=Math.round(n*j/intervals);
+    svg+=textAt(x(i),h-6,i===0?'Start':fmt(i,0),j===0?'start':j===intervals?'end':'middle');
+  }
+  svg+=textAt(w-5,h-6,'Trades','end');
+  const line=(k,color,width)=>trace(points.map((pt,i)=>[x(i),y(pt[k])]),color,width);
+  if(hedged) svg+=line(benchmark,'#a5afbf',1.45);
+  svg+=line(primary,'#699aff',2.15);
+  el.innerHTML='<svg aria-hidden="true">'+svg+'<g id="studyCursor"></g></svg>';
+  function highlight(i){
+    testIndex=clamp(i,1,n);
+    const pt=points[testIndex],cx=x(testIndex);
+    const dot=(k,c)=>circle(cx,y(pt[k]),4.3,c,'stroke="#0b0d11" stroke-width="1.5"');
+    $('studyCursor').innerHTML=svgLine(cx,6,cx,bottom,'var(--muted)',1,'stroke-dasharray="3 4"')+
+      (hedged?dot(benchmark,'#a5afbf'):'')+dot(primary,'#699aff');
+    set('testMark',cash(pt[primary]));
+    set('benchMark',cash(pt[benchmark]));
+    const t=trades[testIndex-1];
+    set('tradeDetail','#'+testIndex+' · '+labelDate(t.signal.slice(0,10),true)+' · '+etTime(t.entry)+'–'+etTime(t.exit)+' ET · '+cash(t.net)+' net');
+  }
+  const select=e=>highlight(Math.round((e.clientX-el.getBoundingClientRect().left-left)*n/(right-left)));
+  el.onpointermove=el.onpointerdown=select;
+  el.onclick=e=>{select(e);viewTrade()};
+  el.onkeydown=e=>{
+    const targets={ArrowRight:testIndex+1,ArrowLeft:testIndex-1,Home:1,End:n};
+    if(Object.hasOwn(targets,e.key)){e.preventDefault();highlight(targets[e.key])}
+    if(e.key==='Enter'){e.preventDefault();viewTrade()}
+  };
+  highlight(testIndex);
+}
