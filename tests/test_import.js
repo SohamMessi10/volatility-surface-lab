@@ -1,0 +1,44 @@
+// Run with node --test tests/test_import.js. All test prices are synthetic.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const {buildPriceFeed} = require('../src/volsurface/replay/import.js');
+
+const start = Date.parse('2026-03-05T12:00Z');
+const tape = Array.from({length:1000}, (_,i)=>[
+  new Date(start+300000*i).toISOString(),
+  6000+(17*i)%31,
+  23000+(9*i)%79,
+  110+(7*i)%23/64,
+  5+i%7, 7+i%13
+]);
+const keys = ['timestamp','es','nq','zn','bid_size','ask_size'];
+function csv(rows, n=4) {
+  return [keys, ...rows].map(r=>r.slice(0,n).join(',')).join('\n');
+}
+
+test('requires unambiguous columns, aligned times, positive values and paired sizes',()=>{
+  const line = '2026-03-01T13:30Z,6000,23000,110';
+  const text = 'timestamp,es,nq,zn\n'+line;
+  for (const [input, error] of [
+    [text.replace(',es,',','),/Required/],
+    [text.replace('zn','zn,news'),/extra/],
+    [text.replace('zn','zn,es'),/duplicate/],
+    [text.replace('zn','zn,ask_size'),/together/],
+    [text.replace('zn','zn,bid_size,ask_size')+',10,',/ask_size/],
+    [text.replace('Z',''),/offset/],
+    [text.replace('03-01','02-30'),/invalid calendar/],
+    [text.replace('30Z','31Z'),/boundary/],
+    [text.replace('30Z','30:00.001Z'),/ISO/],
+    [text.replace('Z','+28:15'),/offset/],
+    [text+'\n'+line.replace('13:30Z','08:30-05:00'),/unique/],
+    [text+'\n'+line.replace('13:30Z','13:25Z'),/increasing/],
+    [text.replace('6000','"6000'),/malformed/],
+    [text+',1',/number of columns/],
+    [text.replace('6000',''),/positive/],
+    [text.replace('6000','NaN'),/positive/],
+    [text.replace('6000','1e999'),/positive/],
+    [text.replace('6000','0x22'),/positive/],
+    [text.replace('6000','0'),/positive/],
+    [text.replace('6000','-6'),/positive/]
+  ]) assert.throws(()=>buildPriceFeed(input),error);
+});
