@@ -118,3 +118,12 @@ def test_rounding(leg, ratio, expected):
     start, entry, end, model = leg
     result = outcome(start, entry, end, replace(model, hedge=ratio))
     assert result["contracts"] == expected
+
+
+def test_factor_only_convergence(leg):
+    start, entry, end, model = leg
+    move = replace(end, nq=entry.nq, es=entry.es - 0.5)
+    result = outcome(start, entry, move, model)
+    assert result["remaining"] == pytest.approx(0)
+    assert result["nq_pnl"] == 0
+    assert result["es_unit"] == 25
