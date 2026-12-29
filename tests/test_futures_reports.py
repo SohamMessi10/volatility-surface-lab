@@ -4,6 +4,7 @@ import json
 
 import pytest
 
+from volsurface.residuals import write_replay
 from volsurface.stat_arb import main
 
 
@@ -74,3 +75,10 @@ def test_spreadsheet_encoding(tmp_path):
     )
     assert payload["dailyCSV"] == data
     assert payload["rows"] == []
+
+
+def test_invalid_source(tmp_path):
+    output = tmp_path / "unlabeled.html"
+    with pytest.raises(ValueError, match="unknown replay source"):
+        write_replay(output, [], None, source="unverified")
+    assert not output.exists()
