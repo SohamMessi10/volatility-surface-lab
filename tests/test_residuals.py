@@ -4,9 +4,19 @@ import sys
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
+import numpy as np
 import pytest
 
 from volsurface.futures import STEP, Bar, Quote, add_quotes, fetch_bars, flow_change
+from volsurface.residuals import levy_area
+
+
+def test_area_has_orientation_and_is_scale_invariant():
+    p = np.array([[2.0, 3.0], [3.0, 3.0], [3.0, 4.0]])
+    area = levy_area(p)
+    assert area > 0
+    assert levy_area(p[:, ::-1]) == pytest.approx(-area)
+    assert levy_area(p * [10, 0.1]) == pytest.approx(area)
 
 
 @pytest.mark.parametrize(("bid", "ask", "expected"), [(99, 101, 5), (100, 102, 24), (98, 100, -19)])
