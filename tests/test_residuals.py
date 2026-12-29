@@ -180,6 +180,31 @@ def test_cli_local_csv_and_simulation(tmp_path, sample):
     assert "{{" not in html
 
 
+def test_optional_demo_keeps_market_data_and_simulation_separate(tmp_path, sample):
+    bars, _, _, _ = sample
+    path = tmp_path / "replay.html"
+    inputs = tmp_path / "bars.csv"
+    inputs.write_text(
+        "timestamp,es,nq,zn\n"
+        + "".join(f"{b.time.isoformat()},{b.es},{b.nq},{b.zn}\n" for b in bars)
+    )
+    assert main(["--bars", str(inputs), "--include-demo", "-o", str(path)]) == 0
+    html = path.read_text(encoding="utf-8")
+    market = json.loads(html.split('type="application/json">', 1)[1].split("</script>", 1)[0])
+    example = market["demo"]
+    assert market["source"] == "CSV"
+    assert not market["simulation"]
+    assert example["source"] == "simulated"
+    assert example["simulation"]
+    assert market["prior_gaps"] == example["prior_gaps"]
+    assert market["focus"] == len(market["rows"]) - 2
+    assert all(r["queue"] is None and r.get("news") is None for r in market["rows"])
+    r = example["rows"][example["focus"]]
+    assert r["queue"] == pytest.approx(-0.04)
+    assert r["news"] is False
+    assert r["nq_pnl"] + r["contracts"] * r["es_unit"] == 265
+
+
 def test_yahoo_joins_on_open_then_labels_close(monkeypatch):
     class Series:
         empty = False
