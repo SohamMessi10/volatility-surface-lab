@@ -227,3 +227,58 @@ function draw(reset=false) {
       '<g class="cursor" style="display:none">'+line(0,0,0,$(id).clientHeight,'var(--muted)',1,dash)+'</g></svg>';
   }
 }
+function hideHover(){
+  $('cross').hidden=true;
+  all('.cursor').forEach(el=>el.style.display='none');
+}
+function barAt(event) {
+  const {left,dx}=scale;
+  const at=(event.clientX-$('priceChart').getBoundingClientRect().left-left)/dx;
+  return visible[clamp(Math.floor(at),0,visible.length-1)];
+}
+function hover(r) {
+  const x=scale.x(r);
+  all('.cursor').forEach(el=>{
+    el.style.display='';
+    el.setAttribute('transform','translate('+x+' 0)');
+  });
+  const tip=$('cross');
+  const fields=compare?['nq','es','zn','gap']:['nq','fair','gap','es','zn'];
+  tip.innerHTML='<strong>'+clock(r)+' ET'+(r.rank==null?' · Context':'')+'</strong>'+
+    fields.map(k=>'<div>'+(k==='fair'?'Estimate':k==='gap'?'NQ gap':k.toUpperCase())+
+      '<b class="'+(k==='gap'?tone(r.gap):k==='fair'?'blue':'')+'">'+
+      (r[k]==null?'—':k==='gap'?bp(r.gap):compare?bp(scale.val(r,k)):k==='fair'?fmt(r[k]):price(r,k))+'</b></div>').join('');
+  tip.hidden=false;
+  tip.style.left=(x>scale.w*.54?Math.max(6,x-tip.offsetWidth-10):Math.min(x+28,scale.w-tip.offsetWidth+5))+'px';
+  tip.style.top='8px';
+}
+function bindPlots() {
+  function selectBar(event) {
+    const r=barAt(event);
+    if(r.rank!=null) seek(r);
+    else toast('Earlier bars provide context while the model warms up');
+  }
+  for (const plot of all('.plot')) {
+    plot.onpointerdown=event=>{
+      if(event.button!==0 || !event.isPrimary) return;
+      hideHover();
+      plot.setPointerCapture(event.pointerId);
+      // Wait for a tap or a horizontal drag so scrolling the page keeps the selection.
+      drag={id:event.pointerId,x:event.clientX,tap:event.pointerType==='touch'};
+      if(!drag.tap) selectBar(event);
+    };
+    plot.onpointermove=event=>{
+      const r=barAt(event);
+      if(drag?.id===event.pointerId){
+        if(drag.tap && Math.abs(event.clientX-drag.x)<8) return;
+        drag.tap=false;
+        if(r.rank!=null && r.i!==current) seek(r);
+      } else if(event.pointerType!=='touch') hover(r);
+    };
+    plot.onpointerup=event=>{
+      if(drag?.tap && drag.id===event.pointerId) selectBar(event);
+    };
+    plot.onlostpointercapture=()=>{drag=null;hideHover()};
+    plot.onpointerleave=hideHover;
+  }
+}
