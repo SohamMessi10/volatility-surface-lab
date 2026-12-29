@@ -6,7 +6,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from volsurface.futures import STEP, Bar, demo
-from volsurface.residuals import FIT, analyze
+from volsurface.residuals import FIT, HISTORY, analyze
 
 
 @pytest.mark.parametrize(
@@ -53,3 +53,10 @@ def test_warmup(observations):
     valid = [i for i in range(1, len(bars)) if bars[i].time - bars[i - 1].time == STEP]
     assert all(m is None for m in models[: valid[FIT]])
     assert models[valid[FIT]] is not None
+
+
+def test_rank_start(observations):
+    _, models = observations
+    available = [m for m in models if m]
+    assert all(m.rank is None for m in available[:HISTORY])
+    assert available[HISTORY].rank is not None
