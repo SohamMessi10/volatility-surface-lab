@@ -39,3 +39,15 @@ def test_failed_refresh(tmp_path):
     bars.write_text("no,prices\n")
     assert main(["--bars", str(bars), "-o", str(page)]) == 3
     assert page.read_text() == "prior successful report"
+
+
+@pytest.mark.parametrize("option", ["--daily", "--news", "--quotes", "--bars"])
+def test_alias(tmp_path, option, capsys):
+    csv = tmp_path / "observations.csv"
+    csv.write_text("preserve original data")
+    alias = tmp_path / "page.html"
+    alias.symlink_to(csv)
+    args = ["--bars", "unused.csv"] if option in {"--news", "--quotes"} else []
+    assert main([*args, option, str(csv), "-o", str(alias)]) == 3
+    assert "output must differ" in capsys.readouterr().err
+    assert csv.read_text() == "preserve original data"
