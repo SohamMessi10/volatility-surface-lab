@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
+import csv
+import math
+from collections.abc import Iterator
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 STEP = timedelta(minutes=5)
@@ -25,3 +29,51 @@ class Bar:
         if self.bid_size is None or self.ask_size is None:
             return None
         return (self.bid_size - self.ask_size) / (self.bid_size + self.ask_size)
+
+
+def _rows(path: Path, columns: set[str]) -> Iterator[tuple[datetime, dict]]:
+    with path.open(encoding="utf-8-sig", newline="") as stream:
+        reader = csv.DictReader(stream)
+        missing = (columns | {"timestamp"}) - set(reader.fieldnames or ())
+        if missing:
+            raise ValueError(f"{path}: missing columns {sorted(missing)}")
+        prev = None
+        for row in reader:
+            if None in row or None in row.values():
+                raise ValueError(f"{path}: wrong column count at line {reader.line_num}")
+            time = datetime.fromisoformat(row["timestamp"])
+            if time.utcoffset() is None:
+                raise ValueError(f"{path}: timestamps need a UTC offset or Z")
+            time = time.astimezone(UTC)
+            if prev and time < prev:
+                raise ValueError(f"{path}: timestamps out of order at line {reader.line_num}")
+            prev = time
+            yield time, row
+
+
+def _positive(value: str) -> float:
+    x = float(value)
+    if not math.isfinite(x) or x <= 0:
+        raise ValueError(f"expected a positive finite price or size, got {value!r}")
+    return x
+
+
+def read_bars(path: Path) -> list[Bar]:
+    bars = []
+    for time, row in _rows(path, {"es", "nq", "zn"}):
+        b, a = row.get("bid_size"), row.get("ask_size")
+        if bool(b) != bool(a):
+            raise ValueError("supply bid_size and ask_size together")
+        bars.append(
+            Bar(
+                time,
+                *(_positive(row[k]) for k in ("es", "nq", "zn")),
+                _positive(b) if b else None,
+                _positive(a) if a else None,
+            )
+        )
+    return bars
+
+
+def read_news(path: Path) -> list[datetime]:
+    return [time for time, _ in _rows(path, set())]
