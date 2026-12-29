@@ -114,3 +114,30 @@ test('HAR and HAR plus VXN recover known log regressions without leaking tomorro
     for (let i = 81; i < rows.length - 1; i++) approx(forecasts[i][model].point, forecasts[i].actual);
   }
 });
+
+test('missing predictors disable only affected models, missing outcomes never become zero errors', () => {
+  const rows = sessions(200);
+  rows[140].vxn = null;
+  rows[145].rv = null;
+  rows[180].high = null;
+  const forecasts = rangeStudy(rows);
+  assert.equal(forecasts[140].vxn, null);
+  assert.ok(forecasts[140].har);
+  assert.ok(forecasts[141].vxn);
+  for (const f of forecasts.slice(145, 167)) {
+    assert.equal(f.har, null);
+    assert.equal(f.vxn, null);
+    assert.ok(f.ar);
+  }
+  assert.ok(forecasts[167].har);
+  assert.ok(forecasts[167].vxn);
+  assert.equal(forecasts[179].actual, null);
+  assert.equal(forecasts[180].naive, null);
+  assert.equal(forecasts[180].mean, null);
+  assert.equal(forecasts[180].ar, null);
+  assert.equal(forecasts[180].har.calibration, forecasts[179].har.calibration);
+  assert.equal(forecasts[180].har.training, forecasts[179].har.training);
+  const pricesOnly = rangeStudy(rows.map(({date, high, low, close}) => ({date, high, low, close})));
+  assert.ok(pricesOnly.every(r => r.har === null && r.vxn === null));
+  assert.ok(pricesOnly.at(-1).ar);
+});
