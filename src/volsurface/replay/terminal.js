@@ -215,3 +215,74 @@ $('defaults').onclick=()=>fillSettings(defaults);
 $('settings').onclick=()=>settings();
 $('editCosts').onclick=()=>settings(true);
 $('meter').onclick=()=>settings();
+
+function info(title,html) {
+  stop();
+  set('guideTitle',title);
+  $('guideText').innerHTML=html;
+  $('guide').showModal();
+  $('guide').scrollTop=0;
+}
+function detail(kind) {
+  const r=selected();
+  const rankCount=Math.round(r.rank*feed.history/100);
+  const queueInfo=r.queue==null?'No NQ queue snapshot was supplied.':
+    r.queue===0?'The queues have the same size.':(r.queue<0?'More contracts rest at the ask. ':'More contracts rest at the bid. ')+
+    (checks(r)[1]?'The sign matches the gap.':'The sign opposes the gap.');
+  const items={
+    rank:['Gap percentile',rankCount+' of '+feed.history+' gaps were smaller',
+      'The histogram shows signed NQ gaps at the previous '+feed.history+' closes. Rank compares absolute gaps. This one '+(checkRank(r)?'meets':'falls below')+' the '+params.threshold+
+      '% cutoff. Rank measures rarity. The probability of convergence is a separate question.'],
+    queue:['Queue imbalance',queueInfo,
+      'Subtract ask size from bid size and divide by their sum. A matching sign describes pressure at the current close. That pressure could persist. '+
+      (r.ofi==null?'Order-flow imbalance needs a full sequence of best-quote events.':'Order-flow imbalance for this bar is '+signed(r.ofi,0)+' contracts, summed across best-quote events.')],
+    depth:['Depth error change',r.depth_rmse==null?'Queue history unavailable':fmt(r.rmse)+' bp without depth, '+fmt(r.depth_rmse)+' bp with depth',
+      'The check compares root mean squared errors from two rolling NQ models over the same '+feed.history+
+      ' prior closes. It passes if adding the closing queue reduced error. The models explain the same bar, so a better fit alone cannot establish reversion.'],
+    path:['Lead–lag',r.area==null?'An uninterrupted hour is required':'Signed area '+signed(r.area)+' bp²',
+      'The signed area of the ES and NQ log-price path over the past hour captures the order of moves. Positive values are consistent with ES moving first for co-moving prices. This cannot identify causality or the order within a bar.'],
+    news:['News window',r.news==null?'No release calendar':r.news?'Inside a release window':'Outside release windows',
+      'The full screen excludes closes from five minutes before through 15 minutes after a scheduled release. Without a calendar, the news check stays unknown.'],
+    hedge:['Hedge ratio',fmt(r.hedge)+' ES per NQ',
+      'Multiply the ES return coefficient ('+fmt(r.beta_es,3)+') by the ratio of NQ and ES contract values. For NQ use $20 per point and for ES $50. Round the result to the nearest whole ES. ZN is a model input only. Use the − and + buttons to try other hedge sizes for this close.'],
+    held:['Original gap',bp(r.gap)+' at entry, '+(isOutcome(r)?bp(r.remaining)+' five minutes later':'no adjacent outcome'),
+      'The gold diamond marks the original gap after five minutes with entry exposures held fixed. The next colored bar uses a fresh estimate. A spread can cross zero and finish farther away on the other side.']
+  };
+  const [title,metric,description]=items[kind];
+  info(title,'<p class="reading">'+metric+'</p><p>'+description+'</p>'+
+    (kind==='rank'?'<button class="btn" id="adjustRank">Adjust cutoff</button>':''));
+  if(kind==='rank') $('adjustRank').onclick=()=>{$('guide').close();settings()};
+}
+function notes() {
+  const r=selected();
+  const provenance=feed.simulation?'Prices, queue sizes and news are simulated. Seed 136 and two price moves were selected to match the illustrated trade.':
+    (feed.source==='Yahoo Finance'?'Yahoo Finance front-month ES=F, NQ=F and ZN=F, 09:30–16:00 ET. Check for contract rolls and stale quotes. Personal use only.':'Prices came from a local CSV. Check data alignment and contract rolls.');
+  const section=(name,body)=>'<details><summary>'+name+icon('down')+'</summary><p>'+body+'</p></details>';
+  info('Model notes','<p><b>'+fmt(r.nq)+' NQ</b> at '+clock(r)+' ET. The estimate was <b>'+fmt(r.fair)+'</b>, a gap of <b>'+bp(r.gap)+'</b>.</p>'+
+    '<p>'+provenance+' The replay is for research. It never sends orders.</p>'+
+    section('How to read the chart','Choose a contract or use Compare to see all three moves in basis points from the first visible close. Blue ticks mark estimates for NQ. The lower bars always show the new NQ gaps. The gold diamond follows the selected gap for one more bar. Dimmed closes provide context before ranking is available.')+
+    section('How the model fits','The model fits five-minute NQ returns to an intercept, ES and ZN returns using the previous '+feed.fit+
+      ' valid returns. It applies those coefficients to the current ES and ZN moves. The blue tick estimates this close using the previous NQ close as its base. The ES coefficient here is '+signed(r.beta_es,3)+' and ZN is '+signed(r.beta_zn,3)+'.')+
+    section('Checks and selection','The gap must meet the rank cutoff, match the sign of the queue, and have lower prior estimation error with depth. The full screen also needs a clear news window. Click any check to examine it. The blue timeline marks show large gaps regardless of other checks.')+
+    section('Costs and outcomes','The rule buys one NQ below the estimate and sells one above it. The ES leg offsets rounded ES exposure. ZN stays unhedged. Each side incurs the chosen fee and slippage. The scenario uses closing marks. Actual fills, latency and passive impact are unknown. A manual hedge changes only the selected outcome. Analytics uses the model hedge. Backtest uses its selected hedge.')+
+    section('Replay and exports','Replay moves through ranked closes on the selected date. Estimates use past data. You can see later results because the session is prerecorded. Backtest exports its completed trades. Other views export all ranked closes and next-bar outcomes. Keep next-bar fields out of training data.'));
+}
+function shortcuts() {
+  if(tab==='range') return $('rMethod').click();
+  const items=[['Play or pause','Space'],['Step through ranked closes','←  →'],['Next large gap','G'],['Save or unsave close','B'],
+    ['Expand or restore chart','F'],['Show keyboard shortcuts','?'],['Close dialog or chart','Esc']];
+  info('Replay shortcuts',items.map(([action,key])=>'<div class="line">'+action+'<kbd>'+key+'</kbd></div>').join('')+
+    '<p>Drag along a chart or the timeline to scrub. Select ES or ZN to inspect the price that contributed to the NQ estimate.</p>');
+}
+all('dialog').forEach(dialog=>{
+  dialog.querySelector('[data-close]').onclick=()=>dialog.close();
+  dialog.addEventListener('click',event=>{
+    const rect=dialog.getBoundingClientRect();
+    if(event.target===dialog && (event.clientX<rect.left || event.clientX>rect.right || event.clientY<rect.top || event.clientY>rect.bottom)) dialog.close();
+  });
+});
+all('[data-detail]').forEach(button=>button.onclick=()=>detail(button.dataset.detail));
+$('held').onclick=()=>detail('held');
+$('notesLink').onclick=()=>tab==='range'?$('rMethod').click():notes();
+$('shortcuts').onclick=shortcuts;
+$('export').onclick=()=>tab==='range'?exportRange():tab==='backtest'?exportStudy():exportCsv();
