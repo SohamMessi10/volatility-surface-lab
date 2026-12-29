@@ -295,3 +295,24 @@ timestamp
 available. `node --test tests/test_*.js` exercises the
 offline importer and simulator, including future-price isolation, session boundaries,
 non-overlap, transaction costs, small samples and matched hedge statistics.
+
+## How the seven research summaries informed the design
+
+This map uses the supplied research blueprint. It records which ideas the replay tests
+and the evidence still needed for the more specialized models. The individual papers
+were not supplied for independent review.
+
+| Paper in the blueprint | What the replay uses | What remains to test |
+| --- | --- | --- |
+| 1 · Cont, Kukanov & Stoikov | Signed best-quote event OFI when quote data exists. The static queue fraction is separate. | Compare depth-normalized OFI across sub-minute horizons with subsequent returns. |
+| 2 · Garrison, Jain & Paddrik | Synchronized prices provide a baseline for cross-asset effects. | Matched ES and NQ event streams are needed for lagged cross-flow and structural VAR estimates. |
+| 3 · Chahdi, Rosenbaum & Szymanski | Cost sensitivity illustrates the importance of execution. | Fit queue replenishment and passive impact with event times and fills before modeling resting orders. |
+| 4 · Guo et al. | The signed-area feature is one component of a level-two path signature. | Compare a time-augmented signature model to the simple regression on held-out sessions. |
+| 5 · Takahashi | Scheduled-news exclusion and a 15-minute frequency chart. | Estimate time-specific liquidity effects and separate simultaneous returns and flow. |
+| 6 · Cartea, Cucuringu & Jin | Pairwise signed area on ES and NQ. | A directed network and clustering require a larger universe and stability tests. |
+| 7 · Hafsi, Lillo & Szymanski | Adjustable cost scenarios expose the sensitivity of the gross result. | Estimate a queue-sensitive propagator from signed trades and depth. Compare it with simpler benchmarks on new data. |
+
+The next experiment needs synchronized, sequenced ES and NQ quotes and trades, plus
+the scheduled release calendar. First compare the fixed price rule, a
+time-of-day rank, and the additional book checks on the same held-out sessions. Only
+then evaluate whether a more complex execution model materially changes the conclusion.
