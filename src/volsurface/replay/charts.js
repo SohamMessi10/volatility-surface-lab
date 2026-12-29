@@ -60,3 +60,54 @@ function showQuotes(r) {
   $('held').hidden=!isOutcome(r);
   if(isOutcome(r)) set('heldLabel',bp(r.remaining));
 }
+// Match the rank window exactly, excluding the selected and all subsequent gaps.
+function drawDistribution(r) {
+  const gaps=gapHistory.slice(r.historyEnd-feed.history,r.historyEnd);
+  const magnitude=Math.abs(r.gap);
+  const count=gaps.filter(v=>Math.abs(v)<magnitude).length;
+  const summary=count+' of '+feed.history+' prior gaps were smaller in magnitude.';
+  set('rank',fmt(r.rank,1)+'%');
+  set('frequency',summary);
+  $('meter').title='Change the '+params.threshold+'% cutoff';
+  const node=$('histogram');
+  node.setAttribute('aria-label','Prior signed gaps in basis points. '+summary);
+  const n=44, bins=Array(n).fill(0), tails=Array(n).fill(0);
+  const extent=Math.max(magnitude,...gaps.map(Math.abs),.01);
+  const inc=10**Math.floor(Math.log10(extent/2));
+  const limit=2*inc*Math.ceil(extent/(2*inc));
+  const x=v=>10+320*(v/limit+1)/2;
+  for(const gap of gaps) {
+    const i=clamp(Math.floor(n*(gap/limit+1)/2),0,n-1);
+    bins[i]++;
+    if(Math.abs(gap)>=magnitude) tails[i]++;
+  }
+  const peak=Math.max(...bins), marker=x(r.gap);
+  let svg='';
+  for(const [i,freq] of bins.entries()){
+    const dx=320/n;
+    const bar=(qty,color)=>{
+      const h=60*qty/peak;
+      return '<rect x="'+(10+dx*i+.6)+'" width="'+(dx-1.2)+'" y="'+(79-h)+'" height="'+h+'" fill="'+color+'"/>';
+    };
+    svg+='<g>'+bar(freq,'var(--bar)')+bar(tails[i],'var(--tail)')+'</g>';
+  }
+  const start=clamp(marker,43,297);
+  const dp=clamp(-Math.floor(Math.log10(inc)),0,4);
+  svg+=svgLine(10,80,330,80,'var(--hair)')+svgLine(marker,18,marker,80,'var(--accent)',1.5)+
+    circle(marker,80,3,'var(--accent)')+textAt(start,12,bp(r.gap),'middle','currentGap')+
+    textAt(10,97,signed(-limit,dp),'start')+textAt(170,97,'0')+textAt(330,97,signed(limit,dp),'end');
+  node.innerHTML='<svg viewBox="0 0 340 102" aria-hidden="true">'+svg+'</svg>';
+  // Hit testing uses the actual scalable chart bounds, even after a resize.
+  const bars=all('g',node);
+  node.onpointerdown=node.onpointermove=e=>{
+    const rect=node.firstChild.getBoundingClientRect();
+    const i=clamp(Math.floor(((e.clientX-rect.left)*340/rect.width-10)*n/320),0,n-1);
+    const lo=2*limit*i/n-limit, hi=lo+2*limit/n;
+    set('frequency',signed(lo)+' to '+bp(hi)+' · '+bins[i]+' of '+feed.history+' closes');
+    for (const [j,b] of bars.entries()) b.classList.toggle('highlight',j===i);
+  };
+  node.onpointerleave=()=>{
+    set('frequency',summary);
+    all('rect.highlight',node).forEach(b=>b.classList.remove('highlight'));
+  };
+}
