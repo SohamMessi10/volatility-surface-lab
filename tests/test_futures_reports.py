@@ -30,3 +30,12 @@ def test_external_supplement(tmp_path, option, capsys):
     assert main(["--simulate", option, "external.csv", "-o", str(page)]) == 3
     assert "require --bars or --yahoo" in capsys.readouterr().err
     assert not page.exists()
+
+
+def test_failed_refresh(tmp_path):
+    page = tmp_path / "report.html"
+    page.write_text("prior successful report")
+    bars = tmp_path / "bars.csv"
+    bars.write_text("no,prices\n")
+    assert main(["--bars", str(bars), "-o", str(page)]) == 3
+    assert page.read_text() == "prior successful report"
