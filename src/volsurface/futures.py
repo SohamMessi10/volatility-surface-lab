@@ -6,7 +6,8 @@ import csv
 import math
 from collections.abc import Iterator
 from dataclasses import dataclass, replace
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
+from datetime import time as wall_time
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -138,3 +139,40 @@ def add_quotes(bars: list[Bar], path: Path) -> list[Bar]:
             )
         )
     return result
+
+
+def fetch_bars(start: str, end: str) -> list[Bar]:
+    """Yahoo front-month series, for personal research. Yahoo labels bars by open time."""
+    try:
+        import yfinance as yf
+    except ImportError as e:
+        raise ValueError("install volsurface[fetch] to use --yahoo") from e
+
+    first, stop = date.fromisoformat(start), date.fromisoformat(end)
+    if not first < stop <= datetime.now(ET).date():
+        raise ValueError("choose a start before the exclusive end, no later than today")
+    series = []
+    for symbol in ("ES=F", "NQ=F", "ZN=F"):
+        try:
+            frame = yf.Ticker(symbol).history(
+                start=start, end=end, interval="5m", auto_adjust=False, actions=False, timeout=15
+            )
+            closes = frame["Close"].dropna()
+            if closes.empty:
+                raise ValueError("empty series, check available intraday dates")
+            if not closes.index.is_unique:
+                raise ValueError("duplicate bars")
+            by_time = {}
+            for stamp, price in closes.items():
+                t = stamp.to_pydatetime()
+                if t.utcoffset() is None:
+                    raise ValueError("expected timestamp with timezone")
+                et = t.astimezone(ET)
+                if first <= et.date() < stop and wall_time(9, 30) <= et.time() < wall_time(16):
+                    by_time[t.astimezone(UTC) + STEP] = float(price)
+            series.append(by_time)
+        except Exception as e:  # Provider errors include rate limits and unsupported dates.
+            raise ValueError(f"Yahoo Finance could not supply {symbol}: {e}") from e
+    es, nq, zn = series
+    times = sorted(es.keys() & nq.keys() & zn.keys())
+    return [Bar(t, es[t], nq[t], zn[t]) for t in times]
