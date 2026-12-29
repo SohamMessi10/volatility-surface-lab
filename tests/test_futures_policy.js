@@ -1,0 +1,19 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const {runBacktest, summarizeTrades, hedgeRisk} = require('../src/volsurface/replay/backtest.js');
+
+// Synthetic five-minute closes isolate sizing and fill mechanics.
+function tape(signal = {}, length = 3) {
+  return Array.from({length}, (_, i) => ({
+    time: new Date(Date.UTC(2024, 0, 2, 10, i * 5)).toISOString(),
+    nq: 100 + 4 * i, es: 50 + i,
+    ...(i === 0 ? {gap: -2, rank: 90, hedge: 2, ...signal} : {})
+  }));
+}
+
+
+test('unsupported timings cannot change execution assumptions silently', () => {
+  for (const options of [{hold: 0}, {hold: 20}, {delay: -5}, {delay: 10}]) {
+    assert.throws(() => runBacktest(tape(), options), RangeError);
+  }
+});
