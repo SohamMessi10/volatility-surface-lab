@@ -52,3 +52,14 @@ test('missing RV interrupts both HAR windows but leaves AR intact', () => {
   }
   assert.ok(study[110].ar);
 });
+
+
+test('an invalid implied volatility disables VXN only for that forecast origin', () => {
+  const rows = sessions(122);
+  rows[120].vxn = 0;
+  const study = rangeStudy(rows);
+  assert.equal(study[120].vxn, null);
+  assert.ok(study[120].har);
+  assert.ok(study[121].vxn);
+  assert.equal(study[121].vxn.training, study[119].vxn.training + 1);
+});
