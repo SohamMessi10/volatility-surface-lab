@@ -127,3 +127,13 @@ def test_factor_only_convergence(leg):
     assert result["remaining"] == pytest.approx(0)
     assert result["nq_pnl"] == 0
     assert result["es_unit"] == 25
+
+
+def test_treasury_attribution(leg):
+    start, entry, end, model = leg
+    model = replace(model, beta_zn=1)
+    baseline = outcome(start, entry, end, model)
+    changed = outcome(start, entry, replace(end, zn=end.zn * 1.01), model)
+    assert changed["remaining"] == pytest.approx(baseline["remaining"] - 100)
+    for key in ("nq_pnl", "es_unit", "contracts"):
+        assert changed[key] == baseline[key]
