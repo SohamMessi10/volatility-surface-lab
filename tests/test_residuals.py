@@ -234,6 +234,14 @@ def test_cli_rejects_conflicting_sources(tmp_path):
     assert not output.exists()
 
 
+def test_cli_does_not_overwrite_source_files(tmp_path, capsys):
+    data = tmp_path / "bars.csv"
+    data.write_bytes(b"timestamp,es,nq,zn\n")
+    assert main(["--bars", str(data), "-o", str(data)]) == 3
+    assert "output must differ" in capsys.readouterr().err
+    assert data.read_bytes() == b"timestamp,es,nq,zn\n"
+
+
 def test_yahoo_joins_on_open_then_labels_close(monkeypatch):
     class Series:
         empty = False
