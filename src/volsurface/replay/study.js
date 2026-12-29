@@ -265,3 +265,75 @@ all('#testMode button').forEach(b=>b.onclick=()=>{
   drawStudy();
 });
 new ResizeObserver(drawStudy).observe($('testPlot'));
+
+// Only built-in feeds are included in the HTML. Local imports live in this tab.
+const sourceSelect=$('sourceSelect');
+function populateSources(){
+  sourceSelect.replaceChildren();
+  feeds.forEach((f,i)=>{
+    if(f.empty) return;
+    const name=f===importedFeed?'Imported CSV':f.simulation?'Simulation':f.source+' · Historical';
+    sourceSelect.add(new Option(name,String(i)));
+  });
+  sourceSelect.add(new Option('Import five-minute CSV…','import'));
+  $('sourceBox').classList.add('switch');
+  $('sourceBox').querySelector('.chev').hidden=sourceSelect.hidden=false;
+}
+function openImport(){
+  stop();
+  $('priceFile').value='';
+  set('importStatus','');
+  $('importDialog').showModal();
+}
+sourceSelect.onchange=()=>{
+  if(sourceSelect.value==='import'){
+    sourceSelect.value=String(feeds.indexOf(feed));
+    openImport();
+  }else switchFeed(Number(sourceSelect.value));
+};
+$('uploadAction').onclick=openImport;
+let importSerial=0;
+async function readPrices(selection){
+  const files=Array.from(selection);
+  if(!files.length) return;
+  const id=++importSerial;
+  try{
+    if(files.length>2) throw Error('Select one price file and optionally one news calendar.');
+    if(files.some(f=>f.size>8*1024*1024)) throw Error('Each CSV must be no larger than 8 MiB.');
+    paint('importStatus','Fitting rolling models…');
+    const contents=await Promise.all(files.map(file=>file.text()));
+    if(contents.length===2 && !contents[0].split(/[\r\n]/,1)[0].includes(',')) contents.reverse();
+    await new Promise(resolve=>setTimeout(resolve,40));
+    if(id!==importSerial || !$('importDialog').open) return;
+    const result=buildPriceFeed(...contents);
+    if(importedFeed) feeds.pop();
+    importedFeed=result;
+    feeds.push(result);
+    populateSources();
+    $('importDialog').close();
+    const first=!hasTape();
+    switchFeed(feeds.length-1);
+    if(first) switchTab('replay');
+    toast('Imported '+fmt(valid.length,0)+' ranked closes');
+  }catch(err){
+    if(id===importSerial) paint('importStatus',err.message,'down');
+  }
+}
+$('importDialog').addEventListener('close',()=>{importSerial++});
+$('priceFile').onchange=e=>readPrices(e.target.files);
+$('dropTarget').ondragover=e=>e.preventDefault();
+$('dropTarget').ondrop=e=>{e.preventDefault();readPrices(e.dataTransfer.files)};
+
+function exportStudy() {
+  const {opts,trades}=studyResult;
+  if(!trades.length) return;
+  const records=trades.map((t,i)=>{
+    const r=rows[t.index];
+    return {source:sampleLabel(),...opts,...forecastColumns(dateOf(r)),trade:i+1,signal_et:t.signal,entry_et:t.entry,exit_et:t.exit,
+      gap_bp:r.gap,percentile:r.rank,beta_es:r.beta_es,beta_zn:r.beta_zn,hedge_ratio:r.hedge,
+      nq_contracts:t.nqQty,es_contracts:t.esQty,nq_pnl:t.nq,es_pnl:t.es,gross:t.gross,cost:t.cost,
+      net:t.net,unhedged_net:t.unhedged,hedge_effect:t.net-t.unhedged,cumulative_net:t.equity,drawdown:t.drawdown};
+  });
+  downloadRecords(records,(feed.simulation?'simulated-':'')+'backtest.csv');
+  toast(trades.length+' completed trades exported');
+}
