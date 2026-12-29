@@ -66,3 +66,22 @@ test('training, calibration and trailing windows use only completed observations
   }
   approx(result[31].mean.point, rows.slice(12, 32).reduce((s, r) => s + r.high - r.low, 0) / 20);
 });
+
+test('future mutations can change the target label but never a forecast or an as-of comparison', () => {
+  const rows = Object.freeze(sessions(180).map(Object.freeze));
+  const i = 160;
+  const full = rangeStudy(rows);
+  const prefix = rangeStudy(rows.slice(0, i + 1));
+  const changed = rangeStudy(rows.map((r, j) => j <= i ? r : {...r, high: r.high + 99, rv: 9, vxn: 77}));
+  assert.notEqual(changed[i].actual, full[i].actual);
+  assert.equal(prefix[i].actual, null);
+  for (const key of keys) {
+    assert.deepEqual(changed[i][key], full[i][key]);
+    assert.deepEqual(prefix[i][key], full[i][key]);
+  }
+  const expected = rangeComparison(prefix, keys);
+  assert.equal(expected.last, rows[i].date);
+  assert.equal(expected.indices.at(-1), i - 1);
+  assert.deepEqual(rangeComparison(full, keys, i), expected);
+  assert.deepEqual(rangeComparison(changed, keys, i), expected);
+});
