@@ -287,3 +287,17 @@ def test_default_research_shell_is_import_only(tmp_path):
     assert "dailyCSV" not in payload
     assert "function rangeStudy(" in text
     assert "function priorForecasts(" in text
+
+
+def test_daily_data_cannot_inject_html_or_overwrite_csv(tmp_path):
+    path = tmp_path / "desk.html"
+    csv = tmp_path / "daily.csv"
+    data = "date,open,high,low,close\n</script><script>unexpected()</script>"
+    csv.write_text(data)
+    assert main(["--daily", str(csv), "-o", str(csv)]) == 3
+    assert csv.read_text() == data
+    assert main(["--daily", str(csv), "-o", str(path)]) == 0
+    text = path.read_text()
+    assert "<script>unexpected()" not in text
+    payload = json.loads(text.split('type="application/json">', 1)[1].split("</script>", 1)[0])
+    assert payload["dailyCSV"] == data
