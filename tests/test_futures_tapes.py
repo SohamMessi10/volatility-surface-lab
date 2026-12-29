@@ -73,3 +73,10 @@ def test_right_closed_interval(book):
     assert (first.ofi, second.ofi) == (4, -2)
     assert first.ask_size == 5
     assert second.ask_size == 7
+
+
+@pytest.mark.parametrize(("anchor", "expected"), [("13:54:59", None), ("13:55:00", 3)])
+def test_flow_anchor(book, anchor, expected):
+    first, _ = book(f"{anchor}Z,100,101,5,5", "14:04Z,100,101,8,5")
+    assert first.ofi == expected
+    assert first.queue == pytest.approx(3 / 13)
