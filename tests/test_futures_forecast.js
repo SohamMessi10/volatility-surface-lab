@@ -29,3 +29,13 @@ test('a non-positive range cannot generate a target or a naive forecast', () => 
     assert.equal(study[2].naive.calibration, 0);
   }
 });
+
+
+test('a missing range interrupts precisely the affected twenty-session windows', () => {
+  const rows = sessions(41);
+  rows[20].low = null;
+  const study = rangeStudy(rows);
+  assert.ok(study[19].mean);
+  assert.ok(study.slice(20, 40).every(row => row.mean === null));
+  assert.ok(study[40].mean);
+});
