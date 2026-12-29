@@ -111,3 +111,119 @@ function drawDistribution(r) {
     all('rect.highlight',node).forEach(b=>b.classList.remove('highlight'));
   };
 }
+let visible=[], scale, drag=null;
+function viewport(reset) {
+  const bars=session().bars;
+  const n=zoom?Math.min(zoom,bars.length):bars.length;
+  // Keep the visible bars fixed during selection and scrubbing.
+  if(!reset && visible.length===n && visible.includes(selected()) && dateOf(visible[0])===dateOf(selected())) return visible;
+  const start=clamp(bars.indexOf(selected())-Math.floor(n*.69),0,bars.length-n);
+  return bars.slice(start,start+n);
+}
+function steppedRange(values,divisions) {
+  let lo=Math.min(...values),hi=Math.max(...values);
+  if(hi===lo) { const d=Math.max(.01,Math.abs(hi)*.0002); lo-=d; hi+=d; }
+  const raw=(hi-lo)/divisions;
+  const power=10**Math.floor(Math.log10(raw));
+  const step=[1,1.5,2,2.5,3,4,5,6,8,10].map(m=>m*power).find(s=>s>=raw)??raw;
+  const pad=(hi-lo)*.095;
+  const ticks=[];
+  for(let v=Math.ceil((lo-pad)/step)*step;v<=hi+pad;v+=step) ticks.push(v);
+  return {lo:lo-pad,hi:hi+pad,ticks,step};
+}
+function tag(cx,cy,label,w,color='#ebf0f8') {
+  return '<rect x="'+(cx-w/2)+'" y="'+(cy-10.5)+'" width="'+w+'" height="21" rx="4" fill="'+color+'"/>'+
+    textAt(cx,cy+4,label,'middle','tag');
+}
+function draw(reset=false) {
+  if(tab!=='replay' || !$('priceChart').clientWidth) return;
+  hideHover();
+  visible=viewport(reset);
+  const r=selected();
+  showQuotes(r);
+  const w=$('priceChart').clientWidth, h=$('priceChart').clientHeight, gh=$('gapChart').clientHeight;
+  const small=w<520, left=small?5:10, right=w-(small?71:92), top=12, bottom=h-13;
+  const dx=(right-left)/visible.length, x=d=>left+dx*(d.i-visible[0].i+.5);
+  const sx=x(r), esTick=symbol==='nq' && !compare && estimates;
+  const seriesKeys=compare?['zn','es','nq']:[symbol];
+  const val=(d,k)=>compare?1e4*(d[k]/visible[0][k]-1):d[k];
+  const values=visible.flatMap(d=>seriesKeys.map(k=>val(d,k)));
+  if(esTick) for(const d of visible) if(d.fair!=null) values.push(d.fair);
+  const {lo,hi,ticks,step}=steppedRange(values,Math.max(3,Math.floor(h/43)));
+  const y=v=>top+(hi-v)*(bottom-top)/(hi-lo);
+  const exposed=isOutcome(r) && r.i<visible.at(-1).i;
+  const gapMax=Math.max(.1, ...visible.map(d=>Math.abs(d.gap??0)), exposed?Math.abs(r.remaining):0);
+  const limit=gapMax>2?Math.ceil(gapMax):Math.ceil(gapMax*10)/10;
+  const mid=(gh-24)/2;
+  const gy=v=>mid-(mid-9)*v/limit;
+  scale={x,dx,left,right,w,h,y,gy,val};
+  const line=svgLine;
+  const grid='var(--grid)',dash='stroke-dasharray="3 4"';
+  let main=gradient('priceFill',compare?'var(--blue)':instruments[symbol].color,.13);
+  let bars='';
+  const key=compare?'nq':symbol;
+  const sy=y(val(r,key));
+  const digits=clamp(1-Math.floor(Math.log10(step)),0,5);
+  for(const v of ticks) {
+    main+=line(left,y(v),right,y(v),grid);
+    if(Math.abs(sy-y(v))>19) main+=textAt(right+10,y(v)+4,fmt(v,Number.isInteger(step)?0:digits),'start');
+  }
+  if(compare && lo<0 && hi>0) main+=line(left,y(0),right,y(0),'var(--hair)');
+  for(const v of [-limit,0,limit]) {
+    bars+=line(left,gy(v),right,gy(v),v===0?'var(--hair)':grid,1,v===0?'':dash)+
+      textAt(right+10,gy(v)+4,v===0?'0':signed(v,limit%1?1:0),'start');
+  }
+  // Tick labels stay on real bar times. Always leave space for the selected label.
+  const tx=clamp(sx,28,right-25);
+  const tickWidth=(right-left)/(small?66:90);
+  const stride=[1,2,3,6,12,24,36,48,72,96,144,288].find(n=>n>=visible.length/tickWidth)??288;
+  for(const d of visible) {
+    const min=Number(clock(d).slice(0,2))*60+Number(clock(d).slice(3));
+    const cx=x(d);
+    if(min%(5*stride) || cx<18 || cx>right-12) continue;
+    main+=line(cx,top,cx,bottom,grid,.85,dash);
+    bars+=line(cx,6,cx,gh-24,grid,.85,dash);
+    if(Math.abs(cx-tx)>(small?46:52)) bars+=textAt(cx,gh-7,clock(d));
+  }
+  for(const key of seriesKeys) {
+    main+=series(visible,x,y,d=>val(d,key),colors(key),small?1.4:1.7,
+      !compare||key==='nq'?'priceFill':null,bottom);
+  }
+  if(esTick){
+    const half=clamp(dx*.28,1.4,6);
+    for(const d of visible) {
+      if(d.fair==null) continue;
+      const cx=x(d),cy=y(d.fair);
+      main+=line(cx-half,cy,cx+half,cy,'var(--blue)',d===r?3.8:2.4,'stroke-linecap="round"');
+    }
+  }
+  const bw=clamp(dx*.62,1,15);
+  for(const d of visible) {
+    if(d.rank==null){
+      const shade='<rect x="'+(x(d)-dx/2)+'" y="0" width="'+dx+'" height="100%" fill="var(--panel)" opacity=".5"/>';
+      main+=shade; bars+=shade;
+    }
+    if(d.gap==null) continue;
+    const h=Math.abs(mid-gy(d.gap));
+    bars+='<rect x="'+(x(d)-bw/2)+'" y="'+Math.min(mid,gy(d.gap))+'" width="'+bw+'" height="'+Math.max(.5,h)+
+      '" rx="'+Math.min(.7,bw/3)+'" fill="'+(d===r?'var(--fg)':d.gap>0?'var(--positive)':'var(--negative)')+'" opacity="'+(d===r?1:d.rank==null?.25:.95)+'"/>';
+  }
+  main+=line(sx,1,sx,h,'var(--axis)',1,dash)+line(sx,sy,right,sy,'var(--price)',1,'stroke-dasharray="3 4" opacity=".65"');
+  if(esTick) main+=line(sx,sy,sx,y(r.fair),'var(--blue)',2);
+  for(const k of seriesKeys){
+    const cy=y(val(r,k));
+    main+=circle(sx,cy,4.3,colors(k),'stroke="var(--panel)" stroke-width="1.7"');
+  }
+  main+=tag((right+w)/2+2,sy,compare?bp(val(r,key),1):price(r,key),w-right-5);
+  bars+=line(sx,0,sx,gh-21,'var(--axis)',1,dash)+tag(tx,gh-11,clock(r),small?43:50);
+  if(exposed) {
+    const nx=x(rows[current+1]), ny=gy(r.remaining);
+    bars+=line(sx,gy(r.gap),nx,ny,'var(--gold)',1.9)+
+      '<rect x="'+(nx-4)+'" y="'+(ny-4)+'" width="8" height="8" fill="var(--panel)" stroke="var(--gold)" stroke-width="2" transform="rotate(45 '+nx+' '+ny+')"/>';
+  }
+  bars+=circle(sx,gy(r.gap),4,'var(--fg)','stroke="var(--panel)" stroke-width="1.5"');
+  for(const [id,svg,label] of [['priceChart',main,compare?'Relative changes':key.toUpperCase()+' closes'],['gapChart',bars,'NQ residuals']]){
+    $(id).innerHTML='<svg role="img" aria-label="'+label+' at '+clock(r)+' Eastern">'+svg+
+      '<g class="cursor" style="display:none">'+line(0,0,0,$(id).clientHeight,'var(--muted)',1,dash)+'</g></svg>';
+  }
+}
