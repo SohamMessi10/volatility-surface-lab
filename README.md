@@ -104,6 +104,11 @@ vsl calibrate data/spy.json -o data/spy-fit.json
 vsl check data/spy-fit.json
 ```
 
+`vsl calibrate --joint` fits all expiries together. It sets aside quotes far from a smooth smile and
+says how many, and it penalizes slices that cross or have a negative density, on a grid wider than
+the quotes. Use it when the surface feeds a model that needs the wings, such as local volatility in
+[PathForge](https://github.com/SohamMessi10/PathForge). The results below use the default fit.
+
 `vsl fetch` is for personal use only, in line with the Yahoo Finance terms. Fetched data is
 written to `data/`, which is git-ignored, so it is not committed by accident; do not commit or
 redistribute it. Options: `--tenors` (target days; picks the nearest listed expiry to each),

@@ -197,3 +197,26 @@ Linux x86_64, Intel Xeon @ 2.30 GHz, 4 vCPU, Python 3.12.3, numpy 2.5.4, scipy 1
   and the VIX mirror, as were the worst trade's dates and realized vol (88.05 in the result file).
 - Daily snapshot: VERIFIED that the macOS schedule on the author's Mac saved the first real SPY chain
   on 2026-12-28. The quotes in that file have not been reviewed.
+
+### SVI fit gave up on weakly determined wings (2026-12-29)
+- Seen live: `vsl calibrate` rejected the 11-day SPY expiry (snapshot of 2026-12-28) with "maximum
+  number of function evaluations". Reproduced on synthetic markets (noise 1, 7 of seeds 0 to 19).
+- Cause: with few quotes on one side of the smile's minimum, b, rho and sigma trade off along a flat
+  valley and all 18 starts can stop at 400 evaluations. In the five cases examined, the rejected fits
+  were within 0.0001 vol points RMSE of the converged ones.
+- Fix: the best start is continued, with up to 20,000 evaluations, only when it has not converged. A
+  fit that still does not finish is reported as failed, as before.
+- VERIFIED: 262 tests; seeds 0 to 19 all fit now, and the 13 that fitted before are unchanged. The live
+  SPY snapshot has not been refitted yet.
+
+### Joint calibration (2026-12-29)
+- Seen live: on the SPY snapshot of 2026-12-28, two quotes at T = 0.504 were about 5 vol points off the
+  smile, with a put priced above one at a higher strike. Separate fits crossed almost everywhere
+  outside the quotes between T = 0.255 and T = 0.504, and three right wings sat on Lee's bound.
+- `vsl calibrate --joint` drops outliers and fits all expiries in one penalized problem. The default fit
+  is unchanged.
+- VERIFIED on synthetic data: with 5 stale quotes planted in each of two expiries, exactly those 10
+  were dropped for seeds 0 to 2. On made-up quotes shaped like the live SPY fits, violations on
+  k in [-3, 1.5] fell from 11 to 0, and the largest PathForge repricing error at T = 0.97 from 9.9 to
+  0.49 vol points (standard error up to 0.46), together with a PathForge fix.
+- Not run on the live snapshot yet.
