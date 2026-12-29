@@ -96,3 +96,16 @@ test('no imputation of absent snapshots',()=>{
   assert.equal(rows[focus].rmse,null);
   assert.ok(Number.isFinite(rows[focus].rank));
 });
+
+test('a separate news CSV blocks the five closes around each scheduled event',()=>{
+  const data=csv(tape,6);
+  const {rows}=buildPriceFeed(data,'timestamp\n'+tape[900][0]);
+  const i=rows.findIndex(r=>Date.parse(r.time)===start+900*300000);
+  assert.deepEqual(rows.slice(i-2,i+5).map(r=>r.news),[false,true,true,true,true,true,false]);
+  assert.equal(buildPriceFeed(data,'timestamp\n').rows.at(-1).news,false);
+  assert.equal(buildPriceFeed(data).rows.at(-1).news,null);
+  assert.throws(()=>buildPriceFeed(data,data),/second CSV/);
+  assert.throws(()=>buildPriceFeed(data,'timestamp\n2025-03-05T12:00Z'),/overlap/);
+  assert.throws(()=>buildPriceFeed(data,'timestamp\n'+tape[900][0]+'\n'+tape[850][0]),/Sort/);
+  assert.throws(()=>buildPriceFeed(data,'timestamp\n'+tape[900][0]+',1'),/one timestamp/);
+});
