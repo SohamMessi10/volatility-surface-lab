@@ -31,6 +31,25 @@ class Bar:
         return (self.bid_size - self.ask_size) / (self.bid_size + self.ask_size)
 
 
+@dataclass(frozen=True)
+class Quote:
+    time: datetime
+    bid: float
+    ask: float
+    bid_size: float
+    ask_size: float
+
+
+def flow_change(old: Quote, new: Quote) -> float:
+    """Cont, Kukanov & Stoikov best-quote event. At equal prices BOTH terms apply."""
+    return (
+        (new.bid_size if new.bid >= old.bid else 0)
+        - (old.bid_size if new.bid <= old.bid else 0)
+        - (new.ask_size if new.ask <= old.ask else 0)
+        + (old.ask_size if new.ask >= old.ask else 0)
+    )
+
+
 def _rows(path: Path, columns: set[str]) -> Iterator[tuple[datetime, dict]]:
     with path.open(encoding="utf-8-sig", newline="") as stream:
         reader = csv.DictReader(stream)
