@@ -105,3 +105,12 @@ def test_invalid_window(monkeypatch, start, stop):
     monkeypatch.setitem(sys.modules, "yfinance", SimpleNamespace())
     with pytest.raises(ValueError, match="exclusive end"):
         fetch_bars(start, stop)
+
+
+def test_provider_failure(monkeypatch):
+    def fail(symbol):
+        raise TimeoutError("provider unavailable")
+
+    monkeypatch.setitem(sys.modules, "yfinance", SimpleNamespace(Ticker=fail))
+    with pytest.raises(ValueError, match="ES=F: provider unavailable"):
+        fetch_bars("2024-01-02", "2024-01-03")
