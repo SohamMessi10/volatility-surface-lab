@@ -1,5 +1,7 @@
 """Offline research delivery and command-line input boundaries."""
 
+import json
+
 import pytest
 
 from volsurface.stat_arb import main
@@ -59,3 +61,16 @@ def test_missing_path(tmp_path, capsys):
     assert main(["--daily", str(path), "-o", str(page)]) == 3
     assert path.name in capsys.readouterr().err
     assert not page.exists()
+
+
+def test_spreadsheet_encoding(tmp_path):
+    csv = tmp_path / "observations.csv"
+    data = "date,high,low,close\n2024-01-02,11,9,10\n"
+    csv.write_text(data, encoding="utf-8-sig")
+    page = tmp_path / "page.html"
+    assert main(["--daily", str(csv), "-o", str(page)]) == 0
+    payload = json.loads(
+        page.read_text().split('type="application/json">', 1)[1].split("</script>", 1)[0]
+    )
+    assert payload["dailyCSV"] == data
+    assert payload["rows"] == []
