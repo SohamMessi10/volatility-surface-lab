@@ -117,3 +117,13 @@ test('duplicate selections cannot double weight observations', () => {
   assert.ok(single.count > 0);
   assert.deepEqual(rangeComparison(study, ['ar', 'ar']), single);
 });
+
+
+test('no observed targets yield unavailable metrics', () => {
+  const result = rangeComparison(rangeStudy(sessions(25)), ['naive']);
+  assert.equal(result.first, null);
+  assert.equal(result.last, null);
+  assert.deepEqual(result.metrics.naive, {
+    count: 0, mae: null, rmse: null, bias: null, coverage: null, width: null
+  });
+});
