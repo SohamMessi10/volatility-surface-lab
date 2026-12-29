@@ -116,3 +116,11 @@ test('cumulative drawdown is measured from the running peak, including starting 
     maxDrawdown: 0, unhedged: 0, delta: null, days: 0, interval: null
   });
 });
+
+test('hedge effectiveness measures net dollar variance on matched trades', () => {
+  const pairs = [0, 2, 4].map(unhedged => ({net: unhedged / 2 - 25, unhedged}));
+  assert.deepEqual(hedgeRisk(pairs), {hedgedSD: 1, aloneSD: 2, varianceReduction: 75});
+  assert.equal(hedgeRisk(pairs.map(t => ({unhedged:t.net, net:t.unhedged}))).varianceReduction,-300);
+  assert.equal(hedgeRisk([pairs[0], pairs[0]]).varianceReduction, null);
+  assert.equal(hedgeRisk([pairs[0]]), null);
+});
