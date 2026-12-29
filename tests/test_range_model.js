@@ -141,3 +141,17 @@ test('missing predictors disable only affected models, missing outcomes never be
   assert.ok(pricesOnly.every(r => r.har === null && r.vxn === null));
   assert.ok(pricesOnly.at(-1).ar);
 });
+
+test('constant and collinear predictors return unavailable instead of unstable coefficients', () => {
+  const flat = sessions(150).map(r => ({...r, open: 100, close: 100, low: 99, high: 101, rv: 1}));
+  const f = rangeStudy(flat).at(-1);
+  assert.equal(f.ar, null);
+  assert.equal(f.har, null);
+  assert.equal(f.vxn, null);
+  assert.equal(f.mean.point, 2);
+  assert.equal(f.naive.lo, 2);
+  assert.equal(f.naive.hi, 2);
+  const collinear = rangeStudy(sessions(150).map(r => ({...r, vxn: 15 * r.rv})));
+  assert.ok(collinear.at(-1).har);
+  assert.equal(collinear.at(-1).vxn, null);
+});
