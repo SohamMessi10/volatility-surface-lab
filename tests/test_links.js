@@ -1,6 +1,6 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {priorForecasts,positionScenario}=require('../src/volsurface/replay/links.js');
+const {priorForecasts,positionScenario,factorBreakdown}=require('../src/volsurface/replay/links.js');
 const {runBacktest}=require('../src/volsurface/replay/backtest.js');
 
 test('a forecast must precede its exact target, without carrying the realized range',()=>{
@@ -34,4 +34,11 @@ test('stop ticks round up and size rounds down, including zero contracts and cos
   assert.equal(positionScenario(101,'NQ',214,10,10).count,0);
   for(const x of [NaN,0,-1,101]) assert.equal(positionScenario(101,'NQ',300,x,1),null);
   assert.equal(positionScenario(100,'NQ',100,5,NaN),null);
+});
+
+test('attribution exactly reproduces the observed return including the residual',()=>{
+  const a={time:'2026-01-05T14:30Z',es:100,zn:100,nq:100};
+  const b={time:'2026-01-05T14:35Z',es:101,zn:99,nq:101,gap:10,beta_es:1,beta_zn:.05};
+  assert.deepEqual(factorBreakdown(a,b),{actual:100,es:100,zn:-5,intercept:-5,residual:10});
+  assert.equal(factorBreakdown(a,a),null);
 });

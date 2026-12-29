@@ -21,5 +21,14 @@ function positionScenario(points,contract,budget,percent,friction) {
   return {stop,perContract,count,risk:count*perContract};
 }
 
+function factorBreakdown(prev,r) {
+  if(!prev || Date.parse(r.time)-Date.parse(prev.time)!==300000 ||
+    ![r.beta_es,r.beta_zn,r.gap].every(Number.isFinite)) return null;
+  const move=k=>10000*(r[k]-prev[k])/prev[k];
+  const es=move('es')*r.beta_es, zn=move('zn')*r.beta_zn, actual=move('nq');
+  // The stored residual already includes the fitted intercept.
+  return {actual,es,zn,intercept:actual-r.gap-es-zn,residual:r.gap};
+}
+
 if(typeof module!=='undefined' && module.exports)
-  module.exports={priorForecasts,positionScenario};
+  module.exports={priorForecasts,positionScenario,factorBreakdown};
