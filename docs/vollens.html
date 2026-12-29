@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VolLens</title>
+<style>
+  * { box-sizing:border-box }
+  body { margin:0; background:#f3f4f6; font:14px system-ui,sans-serif; display:grid;
+    height:100vh; height:100dvh; grid-template-rows:auto minmax(0,1fr) }
+  header { background:#13161b; color:#f3f4f6 }
+  nav { display:flex; align-items:center; width:min(93%,1352px); margin:auto; gap:27px; height:45px }
+  strong { font-size:17px; letter-spacing:-.04em; line-height:1; border-right:1px solid #42454b; padding-right:25px; font-weight:650 }
+  a { color:#b0b7c4; display:flex; align-items:center; height:100%; text-decoration:none; font-size:13px; font-weight:500 }
+  a[aria-current] { color:#fff; box-shadow:inset 0 -2px #7da1ff }
+  a:hover { color:#fff }
+  :focus-visible { outline:2px solid #a2bbff; outline-offset:-2px }
+  iframe { grid-area:2/1; width:100%; height:100%; border:0 }
+  iframe[inert] { visibility:hidden }
+  small { margin-left:auto; color:#bbc6d4; font-size:12px }
+  @media(max-width:720px) { small { display:none } }
+  @media(max-width:580px) {
+    nav { gap:0; justify-content:space-between; height:42px }
+    strong { border:none; font-size:15px; padding:0 }
+    a { font-size:clamp(11px,3.1vw,13px) }
+  }
+  @media(max-width:430px) {
+    nav {height:66px;flex-wrap:wrap}
+    strong {width:100%;margin-top:6px}
+    a {height:34px;font-size:12px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <nav aria-label="VolLens sections">
+    <strong>VolLens</strong>
+    <a href="#surface">Volatility surface</a>
+    <a href="#stat-arb">Statistical arbitrage</a>
+    <a href="#range">NQ range</a>
+    <small id="sim">Simulated options</small>
+  </nav>
+</header>
+<iframe inert id="surface" title="Volatility Surface Lab" data-page="index.html" sandbox="allow-scripts"></iframe>
+<iframe inert id="stat-arb" name="vollens-stat-arb" title="Statistical arbitrage" data-page="residuals.html"></iframe>
+<script>
+  // Open each existing document once, on demand. Keep both views at their native dimensions.
+  function showSection() {
+    const id = ['#range','#stat-arb'].includes(location.hash) ? location.hash.slice(1) : 'surface';
+    document.getElementById('sim').hidden=id!=='surface';
+    for (const link of document.querySelectorAll('nav a')) {
+      if (link.hash === '#' + id) {
+        link.setAttribute('aria-current', 'page');
+        document.title = link.textContent + ' · VolLens';
+      } else link.removeAttribute('aria-current');
+    }
+    for (const view of document.querySelectorAll('iframe')) {
+      view.inert = view.id !== (id==='range'?'stat-arb':id);
+      if (!view.inert && view.dataset.page) {
+        view.src = view.dataset.page + (id==='range'?'#forecast':'');
+        delete view.dataset.page;
+      }
+      else if (!view.inert && view.id==='stat-arb') view.contentWindow.postMessage('vollens:open:'+id,'*');
+      if (view.inert && view.id === 'stat-arb') view.contentWindow.postMessage('vollens:pause', '*');
+    }
+  }
+  window.addEventListener('message', e=>{
+    const frame=document.getElementById('stat-arb');
+    if(frame.inert || e.source!==frame.contentWindow) return;
+    if(e.data==='vollens:view:range') location.hash='range';
+    if(e.data==='vollens:view:stat-arb') location.hash='stat-arb';
+  });
+  window.addEventListener('hashchange', showSection);
+  showSection();
+</script>
+</body>
+</html>
