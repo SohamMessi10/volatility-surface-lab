@@ -273,3 +273,17 @@ def test_yahoo_joins_on_open_then_labels_close(monkeypatch):
     result = fetch_bars("2026-01-05", "2026-01-06")
     assert [b.time.minute for b in result] == [35, 45]
     assert [b.es for b in result] == [100.0, 102.0]
+
+
+def test_default_research_shell_is_import_only(tmp_path):
+    path = tmp_path / "desk.html"
+    assert main(["-o", str(path)]) == 0
+    text = path.read_text()
+    payload = json.loads(text.split('type="application/json">', 1)[1].split("</script>", 1)[0])
+    assert payload["empty"]
+    assert not payload["simulation"]
+    assert not payload["rows"]
+    assert "demo" not in payload
+    assert "dailyCSV" not in payload
+    assert "function rangeStudy(" in text
+    assert "function priorForecasts(" in text
