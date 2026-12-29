@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 
 from volsurface.futures import STEP, Bar, Quote, add_quotes, demo, fetch_bars, flow_change
-from volsurface.residuals import HISTORY, analyze, levy_area, outcome
+from volsurface.residuals import FIT, HISTORY, analyze, levy_area, outcome
 
 
 @pytest.fixture(scope="module")
@@ -71,6 +71,21 @@ def test_calendar_boundaries_and_gaps(sample):
     assert estimates[j] is None
     assert estimates[j + 1].area is None
     assert outcome(bars[j - 2], bars[j - 1], bars[j], estimates[j - 1]) == {}
+
+
+def test_neutral_singular_and_missing_book(sample):
+    bars, _, i, _ = sample
+    flat = [replace(b, zn=110) for b in bars[: FIT + 5]]
+    assert all(m is None for m in analyze(flat, []))
+    no_book = [replace(b, bid_size=None, ask_size=None) for b in bars[: i + 1]]
+    m = analyze(no_book, None)[-1]
+    assert m.rank is not None
+    assert m.depth_rmse is None
+    assert m.news is None
+    assert not outcome(bars[i - 1], bars[i], bars[i + 1], replace(m, gap=0))["contracts"]
+    reversed_trade = outcome(bars[i - 1], bars[i], bars[i + 1], replace(m, gap=5))
+    assert reversed_trade["nq_pnl"] == 360
+    assert reversed_trade["es_unit"] == -312.5
 
 
 def test_area_has_orientation_and_is_scale_invariant():
