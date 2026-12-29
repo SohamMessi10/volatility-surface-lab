@@ -1,0 +1,151 @@
+<div id="backtest" hidden>
+  <p class="subheading" id="testSource"></p>
+  <div class="testLayout">
+    <aside id="testRules" aria-label="Backtest settings">
+      <div class="line">
+        <h2>Trade rules</h2>
+        <button class="ghost" id="testReset">Reset</button>
+      </div>
+      <div class="testField">
+        <label for="testPeriod">Sample</label>
+        <select id="testPeriod">
+          <option value="all">All sessions</option>
+          <option value="early">Earlier sessions</option>
+          <option value="late">Later sessions</option>
+          <option value="custom">Custom dates</option>
+        </select>
+      </div>
+      <div class="customDates" id="testDates" hidden>
+        <label>From<select id="testStart"></select></label>
+        <label>To<select id="testEnd"></select></label>
+      </div>
+      <div class="testField">
+        <label for="testWindow">Signal time</label>
+        <select id="testWindow">
+          <option value="all">Any time</option>
+          <option value="open">09:30–10:30 ET</option>
+          <option value="later">From 10:30 ET</option>
+        </select>
+      </div>
+      <div class="testField">
+        <label for="testRule">Signal</label>
+        <select id="testRule">
+          <option value="rank">Gap rank only</option>
+          <option value="full">All checks + news</option>
+        </select>
+      </div>
+      <p id="testCoverage" class="smallNote"></p>
+      <div class="testField"><label for="testRegime">NQ range</label><select id="testRegime">
+        <option value="all">All sessions</option><option value="wide">Above mean</option><option value="normal">At or below mean</option>
+      </select></div>
+      <p id="regimeNote" class="smallNote"></p>
+      <div class="testSlider">
+        <label class="line" for="testCut">Minimum percentile <output id="testCutValue"></output></label>
+        <input type="range" min="50" max="99" step="1" id="testCut">
+      </div>
+      <div class="testField">
+        <label for="testDelay">Entry</label>
+        <select id="testDelay">
+          <option value="5">Next close (+5m)</option>
+          <option value="0">Signal close</option>
+        </select>
+      </div>
+      <div class="testField">
+        <label for="testHedge">ES hedge</label>
+        <select id="testHedge">
+          <option value="model">Model ratio</option>
+          <option value="two">Fixed 2 ES</option>
+          <option value="none">None</option>
+        </select>
+      </div>
+      <div class="testField">
+        <label for="testHold">Hold for</label>
+        <select id="testHold">
+          <option value="5">5 minutes</option>
+          <option value="10">10 minutes</option>
+          <option value="15">15 minutes</option>
+          <option value="30">30 minutes</option>
+          <option value="60">60 minutes</option>
+        </select>
+      </div>
+      <div class="testCosts">
+        <div class="line"><span>Execution costs</span><button class="ghost" id="testFees">Edit</button></div>
+        <p id="costText" class="smallNote"></p>
+      </div>
+      <button class="btn" id="uploadAction">Import prices</button>
+    </aside>
+    <div id="testDisplay">
+      <section class="testFigure" aria-label="Backtest results">
+        <div class="market">
+          <div class="line stageTop">
+            <h2 id="testChartName">Cumulative P&amp;L</h2>
+            <div class="segment" id="testMode" role="group" aria-label="Chart">
+              <button data-mode="net" aria-pressed="true">Net P&amp;L</button>
+              <button data-mode="drawdown" aria-pressed="false">Drawdown</button>
+            </div>
+          </div>
+          <div id="testLegend">
+            <span><i class="sample"></i><span id="testLegendName"></span><b id="testMark"></b></span>
+            <span id="benchmarkKey"><i class="sample"></i>NQ only<b id="benchMark"></b></span>
+          </div>
+          <div id="testPlot" tabindex="0" role="group" aria-label="Results by trade. Use arrow keys to inspect completed trades."></div>
+          <div class="line" id="tradeCursor">
+            <span id="tradeDetail"></span><button id="inspectTrade">Trade details<i data-icon="right"></i></button>
+          </div>
+        </div>
+        <dl class="testMetrics">
+          <div><dt>Trades</dt><dd id="testCount"></dd></div>
+          <div><dt>Net P&amp;L</dt><dd id="testTotal"></dd></div>
+          <div><dt>Mean net</dt><dd id="testMean"></dd></div>
+          <div><dt>Win rate</dt><dd id="testWin"></dd></div>
+          <div><dt>Max drawdown</dt><dd id="testDD"></dd></div>
+        </dl>
+      </section>
+      <div id="testAudit" class="line">
+        <p id="skipNote"></p>
+        <button class="ghost" id="testMethod">Method<i data-icon="info"></i></button>
+      </div>
+    </div>
+  </div>
+  <section id="regimePanel" class="panel report" hidden>
+    <div class="line"><h2>Trades by forecast range</h2><button class="ghost" id="regimeRange">NQ range<i data-icon="right"></i></button></div>
+    <p class="caption" id="regimeText"></p>
+    <div class="tablewrap"><table><thead><tr><th>Forecast</th><th>Sessions</th><th>Trades</th><th>Mean net</th><th>Total net</th><th>Max drawdown</th></tr></thead><tbody id="regimeRows"></tbody></table></div>
+  </section>
+  <div class="testBottom">
+    <section id="effect">
+      <h2>Hedge contribution</h2>
+      <p class="caption">Net change per trade versus holding NQ alone at the same times.</p>
+      <div class="line" id="deltaLine"><strong id="testDelta"></strong><button class="ghost" id="testInterval">95% interval<i data-icon="info"></i></button></div>
+      <div id="testRange"></div>
+      <p id="evidence" class="caption"></p>
+      <button id="testRisk" class="line" hidden><span>Variance reduction<i data-icon="info"></i></span><b id="riskValue"></b></button>
+      <div class="pnlBridge">
+        <div class="line">Total gross<b id="testGross"></b></div>
+        <div class="line">Fees and slippage<b id="testCost"></b></div>
+        <div class="line">Total net<b id="testNet"></b></div>
+      </div>
+    </section>
+    <section id="sensitivity">
+      <h2>Parameter sensitivity</h2>
+      <p class="caption">Mean net P&amp;L per trade by gap cutoff and holding time. Select a cell to apply both.</p>
+      <div id="testGrid"></div>
+      <p class="smallNote" id="gridStatus"></p>
+    </section>
+  </div>
+  <p id="testCaveat" class="caption"></p>
+</div>
+
+<dialog id="importDialog" aria-labelledby="importTitle">
+  <div class="line"><h2 id="importTitle">Import prices</h2><button data-close aria-label="Close" class="icon"><i data-icon="close"></i></button></div>
+  <p>Five-minute ES, NQ and ZN closes in timestamp order. Include a UTC offset or Z.</p>
+  <pre>timestamp,es,nq,zn</pre>
+  <p class="caption">The first rank needs 784 five-minute returns with independent ES and ZN moves. Session breaks are allowed.</p>
+  <details id="importExtra"><summary>Optional order book and calendar</summary>
+    <p>Add NQ bid_size and ask_size columns to the price file. For all checks, select a second CSV with one timestamp column listing scheduled releases for the entire sample.</p>
+    <p>A header alone confirms no releases. Omitting the file leaves news coverage unknown.</p>
+  </details>
+  <label id="dropTarget">Choose or drop CSV files<input id="priceFile" type="file" multiple accept=".csv,text/csv"></label>
+  <p id="importStatus" role="status"></p>
+  <p class="caption">Up to 8 MiB and 50,000 rows per file. Processing stays in this tab. Reloading clears imported data.</p>
+</dialog>
