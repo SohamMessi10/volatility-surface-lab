@@ -38,3 +38,62 @@ points below its estimate, a larger absolute gap than 617 of 663 previous gaps. 
 long NQ loses $360 and two short ES gain $625. Net P&L is $220 after $45 of assumed
 costs. The simulation includes a relationship between the queue and contemporaneous
 noise by construction. It illustrates the arithmetic and cannot validate a trading edge.
+
+## Connecting the daily and five-minute studies
+
+The default build contains no market data. The optional private build includes historical
+inputs. A local file can be loaded from **Import daily CSV**. Replacing one series changes
+the linked analysis. Use the same NQ contract convention, Eastern dates and a consistent
+trading window. Five-minute closes alone cannot establish true daily highs and lows.
+
+Daily headers are `date,open,high,low,close,rv,vxn`. Dates are unique ascending YYYY-MM-DD.
+The last two columns are optional. RV is a daily percentage, VXN an annualized percentage
+known by the origin close. A blank predictor leaves the affected forecast unavailable.
+The interactive importer supports 2–10,000 rows up to 4 MiB. To embed both inputs locally,
+
+```bash
+python -m volsurface.stat_arb --bars data/bars.csv --daily data/daily.csv -o data/research.html
+```
+
+The next eligible session’s high minus low is measured in index points. Forecasts do
+not imply direction. Prior range and the 20-session mean are baselines. The AR model
+uses the last log range divided in price terms by the previous close, i.e.
+`log((high − low) / previous close)`. HAR uses the logs of the 1-, 5- and 22-session
+arithmetic means of daily realized volatility. The extension adds log VXN. All three
+regressions use a constant and the same log relative range response, fitted on 60–252
+resolved examples. Exponentiation and multiplication by the available close give a
+geometric central estimate. No smearing adjustment is made.
+
+For each model the band uses empirical 10th and 90th percentiles of 40–126 earlier
+walk-forward log errors. Only matched, calibrated target dates through the chosen close
+enter the comparison. Mean absolute error, bias, coverage and band width are descriptive.
+Lag plots use consecutive close-to-close log returns or daily realized volatilities.
+Their squared correlations describe sample fit. Missing and shortened sessions may
+separate adjacent retained records by more than one trading day.
+
+The private capture used Yahoo Finance NQ=F hourly bars from 09:00 to 16:00 ET.
+QQQ timestamps and volume check cash-market coverage. RV is 100 times the square
+root of summed squared log returns from the initial open through the seven hourly
+closes. The VXN input is the preceding trading day's close from Cboe. Generic futures
+may roll. On 587 retained sessions from August 5, 2024 through December 23, 2026,
+465 targets had all five calibrated forecasts. The HAR + VXN mean absolute error
+was 130.49 points versus 164.55 for prior range. Its nominal 80% interval covered
+77.85% of those outcomes. Comparing models on this sample does not validate a trading
+strategy on new data.
+
+**Replay and Backtest** look up the selected model by the exact target date. The
+origin must be strictly earlier. Each day gets its own prior estimate, even when the
+range chart is displaying a different close. Above mean compares the forecast with
+the mean of the 20 observed ranges ending at its origin. The default retains unmatched
+dates. Each filtered result excludes unmatched dates. The daily selector controls the
+forecast display and its export. Backtest retains its own sample dates. Selecting a
+regime row applies the corresponding filter. CSV exports include origin, model, limits
+and baseline where available. Analytics decomposes the selected NQ return in basis
+points into the two contemporaneous factor contributions, intercept and residual.
+This measures attribution and cannot establish an APT price of risk.
+
+**Position sizing** takes the risk budget, stop fraction and round-trip friction
+from the user. Stop distance is rounded up to 0.25 points. The per-contract loss
+scenario uses $20 per NQ point or $2 per MNQ point plus costs. Whole contracts are
+rounded down, including zero. Actual losses can exceed the scenario. The calculator
+does not size the ES hedge or change backtest results.
