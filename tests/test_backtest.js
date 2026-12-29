@@ -25,3 +25,24 @@ test('same-close fills, two legs, round-trip costs and NQ-only benchmark', () =>
   assert.equal(unhedged.cost, 10);
   assert.equal(unhedged.net, result.trades[0].unhedged);
 });
+
+test('delayed entry freezes the signal side and ratio, ignores future outcome fields', () => {
+  const rows = Object.freeze([
+    bar('10:00', {...signal, gap: 3, hedge: -1.5, contracts: 10, nq_pnl: 999, es_unit: 888}),
+    bar('10:05', {nq: 23000, es: 6010, gap: -9, hedge: 0}),
+    bar('10:10', {nq: 22998, es: 6011})
+  ].map(Object.freeze));
+  const [trade] = runBacktest(rows).trades;
+  assert.equal(trade.entry, rows[1].time);
+  assert.equal(trade.nqQty, -1);
+  assert.equal(trade.esQty, -2);
+  assert.equal(trade.nq, 40);
+  assert.equal(trade.es, -100);
+  assert.equal(trade.net, -105);
+  assert.equal(trade.drawdown, -105);
+  const fixed = runBacktest(rows, {hedge: 'two', fee: 1, slip: 0.25}).trades[0];
+  assert.equal(fixed.esQty, 2);
+  assert.equal(fixed.cost, 21);
+  assert.equal(fixed.net, 119);
+  assert.equal(fixed.unhedged, 35.5);
+});
