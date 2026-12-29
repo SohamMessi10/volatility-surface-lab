@@ -197,3 +197,14 @@ Linux x86_64, Intel Xeon @ 2.30 GHz, 4 vCPU, Python 3.12.3, numpy 2.5.4, scipy 1
   and the VIX mirror, as were the worst trade's dates and realized vol (88.05 in the result file).
 - Daily snapshot: VERIFIED that the macOS schedule on the author's Mac saved the first real SPY chain
   on 2026-12-28. The quotes in that file have not been reviewed.
+
+### SVI fit gave up on weakly determined wings (2026-12-29)
+- Seen live: `vsl calibrate` rejected the 11-day SPY expiry (snapshot of 2026-12-28) with "maximum
+  number of function evaluations". Reproduced on synthetic markets (noise 1, 7 of seeds 0 to 19).
+- Cause: with few quotes on one side of the smile's minimum, b, rho and sigma trade off along a flat
+  valley and all 18 starts can stop at 400 evaluations. In the five cases examined, the rejected fits
+  were within 0.0001 vol points RMSE of the converged ones.
+- Fix: the best start is continued, with up to 20,000 evaluations, only when it has not converged. A
+  fit that still does not finish is reported as failed, as before.
+- VERIFIED: 262 tests; seeds 0 to 19 all fit now, and the 13 that fitted before are unchanged. The live
+  SPY snapshot has not been refitted yet.
