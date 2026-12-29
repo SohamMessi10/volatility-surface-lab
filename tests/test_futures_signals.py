@@ -1,7 +1,7 @@
 """Regression tests for economic invariants of the residual model."""
 
 from dataclasses import replace
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -34,3 +34,9 @@ def test_depth_validation(bid, ask):
     bar = Bar(datetime(2025, 1, 2, tzinfo=UTC), 10, 20, 30, bid, ask)
     with pytest.raises(ValueError, match="sizes together"):
         analyze([bar], None)
+
+
+def test_calendar_granularity():
+    when = datetime(2026, 1, 2, 14, 30, tzinfo=UTC)
+    with pytest.raises(ValueError, match="schedule events"):
+        analyze([Bar(when, 10, 20, 30)], [when + timedelta(seconds=1)])
