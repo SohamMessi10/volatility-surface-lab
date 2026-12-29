@@ -92,3 +92,12 @@ test('hedge effectiveness preserves negative values and is invariant to dollar u
     assert.equal(risk.hedgedSD, 2 * scale);
   }
 });
+
+
+test('a no-fill period has no observed means, success rate or hedge interval', () => {
+  const summary = summarizeTrades([]);
+  assert.equal(summary.days, 0);
+  for (const name of ['mean', 'winRate', 'interval', 'delta']) {
+    assert.equal(summary[name], null);
+  }
+});
