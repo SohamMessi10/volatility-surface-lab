@@ -42,3 +42,18 @@ test('requires unambiguous columns, aligned times, positive values and paired si
     [text.replace('6000','-6'),/positive/]
   ]) assert.throws(()=>buildPriceFeed(input),error);
 });
+
+test('the first rank needs 120 training returns, 663 earlier errors and one current return',()=>{
+  assert.throws(()=>buildPriceFeed(csv(tape.slice(0,784))),/784/);
+  assert.throws(()=>buildPriceFeed(csv(tape.map(([t,e,n])=>[t,e,n,110]))),/independent/);
+  const feed = buildPriceFeed(csv(tape.slice(0,785)));
+  assert.equal(feed.focus,78);
+  const r = feed.rows[feed.focus];
+  assert.equal(r.remaining,undefined);
+  assert.equal(r.news,null);
+  assert.equal(r.queue,null);
+  assert.equal(r.depth_rmse,null);
+  const prior = [...feed.prior_gaps, ...feed.rows.slice(0,feed.focus).map(d=>d.gap)];
+  assert.equal(prior.length,663);
+  assert.equal(r.rank,100*(prior.filter(g=>Math.abs(g)<Math.abs(r.gap)).length/663));
+});
