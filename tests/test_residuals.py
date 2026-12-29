@@ -1,10 +1,12 @@
 """Futures research invariants. No test depends on Yahoo or external data."""
 
-from datetime import UTC, datetime
+import sys
+from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
 
 import pytest
 
-from volsurface.futures import STEP, Bar, Quote, add_quotes, flow_change
+from volsurface.futures import STEP, Bar, Quote, add_quotes, fetch_bars, flow_change
 
 
 @pytest.mark.parametrize(("bid", "ask", "expected"), [(99, 101, 5), (100, 102, 24), (98, 100, -19)])
@@ -33,3 +35,36 @@ def test_quote_aggregation_has_no_lookahead_or_stale_fill(tmp_path):
     assert b.ofi == 30
     assert c.ofi is None
     assert c.queue is None
+
+
+def test_yahoo_joins_on_open_then_labels_close(monkeypatch):
+    class Series:
+        empty = False
+        index = SimpleNamespace(is_unique=True)
+
+        def __init__(self, ticker):
+            self.ticker = ticker
+
+        def dropna(self):
+            return self
+
+        def items(self):
+            for i in range(-1, 3):
+                if self.ticker == "ZN=F" and i == 1:
+                    continue
+                t = datetime(2026, 1, 5, 14, 30, tzinfo=UTC) + timedelta(minutes=5 * i)
+                yield SimpleNamespace(to_pydatetime=lambda t=t: t), i + 100
+
+    class Ticker:
+        def __init__(self, ticker):
+            self.ticker = ticker
+
+        def history(self, **kwargs):
+            assert kwargs["interval"] == "5m"
+            assert not kwargs["auto_adjust"]
+            return {"Close": Series(self.ticker)}
+
+    monkeypatch.setitem(sys.modules, "yfinance", SimpleNamespace(Ticker=Ticker))
+    result = fetch_bars("2026-01-05", "2026-01-06")
+    assert [b.time.minute for b in result] == [35, 45]
+    assert [b.es for b in result] == [100.0, 102.0]
