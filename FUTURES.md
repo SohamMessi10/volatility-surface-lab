@@ -206,3 +206,54 @@ by their opening times. The loader intersects all three timestamps, keeps five-m
 intervals starting between 09:30 and 15:55 Eastern, and labels them by the close. Keep
 reports and exports containing provider data private. Check for contract rolls and stale
 quotes. Dated contracts from a licensed feed are preferable for a controlled study.
+
+### CSV inputs
+
+**Import prices** and the source selector accept a local bars file up to 8 MiB and
+50,000 closes. The price file can include NQ queue sizes. Selecting a second CSV with
+the single column `timestamp` supplies the scheduled news calendar, up to 8 MiB and
+50,000 rows. A nonempty calendar must overlap the price sample in the browser. Only
+use a calendar that covers the full sample. The browser refits the models locally.
+Replacing the import or reloading clears the imported data. The Python command also
+accepts event-level quotes and creates reusable reports.
+
+```bash
+python -m volsurface.stat_arb --bars data/bars.csv -o data/prices.html
+python -m volsurface.stat_arb --bars data/bars.csv --quotes data/nq_book.csv --news data/events.csv -o data/book.html
+```
+
+All files are UTF-8 CSVs sorted by timestamp. Include a UTC offset or Z. The following
+rows illustrate the formats. Supply at least 784 usable five-minute returns for a first
+rank and one more adjacent close for its outcome. More history is needed when the ES
+and ZN model lacks full rank.
+
+**Bars** use strictly increasing five-minute close timestamps and positive decimal prices.
+The last two columns are optional at-close NQ best sizes. Omit both for prices alone.
+
+```csv
+timestamp,es,nq,zn,bid_size,ask_size
+2026-02-26T14:20:00-05:00,6000,23062.50,110,96,104
+2026-02-26T14:25:00-05:00,5993.75,23044.50,110,82,78
+```
+
+**Quotes** override any snapshot columns in the bars input. Supply a complete NQ
+best-bid/offer event stream in exchange order. The last event in (t−5 min, t] gives the
+snapshot. Without an event the queue is unknown. OFI sums best-quote changes and needs
+a preceding quote no older than five minutes at the start boundary. Sequence gaps
+inside an interval must be identified upstream.
+
+```csv
+timestamp,bid,ask,bid_size,ask_size
+2026-02-26T14:19:59.100-05:00,23062.25,23062.50,94,108
+2026-02-26T14:19:59.600-05:00,23062.25,23062.50,96,104
+```
+
+**Events** are scheduled release times known in advance, on five-minute boundaries.
+The full screen excludes closes from five minutes before through 15 minutes after each
+release, inclusive. Omitting the calendar leaves the news check unknown. Only supply a
+header-only calendar when the absence of events has been verified.
+
+```csv
+timestamp
+2026-02-26T14:00:00-05:00
+```
