@@ -138,3 +138,80 @@ function play() {
     if(!next || next===bars.at(-1)) stop();
   },1100/Number($('speed').value));
 }
+let lastStudyTab='replay';
+function switchTab(nextTab) {
+  stop();
+  if(nextTab!=='range') lastStudyTab=nextTab;
+  const changed=(tab==='range')!==(nextTab==='range');
+  tab=nextTab;
+  if(changed && document.documentElement.classList.contains('inWorkspace')){
+    window.parent.postMessage('vollens:view:'+(tab==='range'?'range':'stat-arb'),'*');
+  }
+  document.body.classList.toggle('dailyView',tab==='range');
+  if(tab!=='range'){
+    set('sourceNote',feed.simulation?'Simulated data':feed.source+' · Personal research');
+    set('cadence','5 min');
+  }
+  $('settings').hidden=tab==='range';
+  $('rangeLoad').hidden=tab!=='range'||!daily.length;
+  $('shortcuts').hidden=tab==='range';
+  all('#tabs button').forEach(btn=>{
+    const active=btn.dataset.tab===tab;
+    if(active) btn.setAttribute('aria-current','page');
+    else btn.removeAttribute('aria-current');
+    $(btn.dataset.tab).hidden=!active;
+  });
+  set('pageTitle',{replay:'Statistical arbitrage',range:'NQ range forecast',analysis:'Analytics',backtest:'Backtest',log:'Signal log'}[tab]);
+  $('intro').hidden=document.querySelector('.inspector').hidden=tab!=='replay';
+  document.querySelector('.workspace').classList.toggle('reporting',tab!=='replay');
+  $('export').disabled=false;
+  $('export').title=tab==='range'?'Export forecasts through this close':tab==='backtest'?'Export these trades and settings':'Export all ranked closes as CSV';
+  window.scrollTo(0,0);
+  render();
+}
+
+// Parameters are staged in a dialog. Analytics and the log share one applied cutoff.
+function draft() {
+  return {fee:clamp(Number($('fee').value)||0,0,1000),slip:Number($('slip').value),threshold:Number($('threshold').value)};
+}
+function preview() {
+  const r=selected(), settings=draft();
+  set('rankValue',settings.threshold+'%');
+  if(tab==='backtest'){
+    const ts=runBacktest(rows,studyOptions(settings),priorByDate).trades;
+    const net=ts.length?mean(ts,t=>t.net):null;
+    $('preview').innerHTML='<div class="line">Completed trades<b>'+ts.length+'</b></div>'+
+      '<div class="line">Mean net per trade<b class="'+tone(net)+'">'+fixedCash(net)+'</b></div>';
+    return;
+  }
+  const large=outcomes.filter(d=>d.rank>=settings.threshold);
+  const average=large.length?mean(large,d=>mark(d,d.contracts,settings).net):null;
+  const demoNet=isOutcome(r)?mark(r,override??r.contracts,settings).net:null;
+  $('preview').innerHTML='<div class="line">Large gaps with outcomes <b>'+large.length+' of '+outcomes.length+'</b></div>'+
+    '<div class="line">Mean net on large gaps <b class="'+tone(average)+'">'+(average==null?'—':cash(average))+'</b></div>'+
+    (tab==='replay'?'<div class="line">This close · '+clock(r)+' ET <b class="'+tone(demoNet)+'">'+(demoNet==null?'—':cash(demoNet))+'</b></div>':'');
+}
+function fillSettings(values) {
+  $('threshold').value=values.threshold;
+  $('slip').value=values.slip;
+  $('fee').value=values.fee.toFixed(2);
+  preview();
+}
+function settings(costs=false) {
+  stop();
+  fillSettings(params);
+  $('parameters').showModal();
+  $(costs?'fee':'threshold').focus();
+}
+$('paramForm').oninput=preview;
+$('paramForm').onsubmit=e=>{
+  e.preventDefault();
+  params=draft(); logPage=0;
+  $('parameters').close();
+  render();
+  toast('Updated cutoff and trading costs');
+};
+$('defaults').onclick=()=>fillSettings(defaults);
+$('settings').onclick=()=>settings();
+$('editCosts').onclick=()=>settings(true);
+$('meter').onclick=()=>settings();
