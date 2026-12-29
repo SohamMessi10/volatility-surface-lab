@@ -75,3 +75,11 @@ test('one extra ES contract incurs two fees and two slippage charges', () => {
   assert.equal(expense(0), 12);
   assert.equal(expense(3) - expense(2), 27);
 });
+
+
+test('the full hour is required even when entry and exit exist', () => {
+  const rows = tape({}, 14);
+  assert.equal(runBacktest(rows, {hold: 60}).trades[0].exit, rows[13].time);
+  rows[7].es = 0;
+  assert.equal(runBacktest(rows, {hold: 60}).skippedMissing, 1);
+});
