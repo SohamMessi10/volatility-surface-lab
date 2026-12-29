@@ -11,5 +11,15 @@ function priorForecasts(study,key) {
   return map;
 }
 
+function positionScenario(points,contract,budget,percent,friction) {
+  if(!['NQ','MNQ'].includes(contract) || ![points,budget,percent,friction].every(Number.isFinite) ||
+     points<=0 || budget<=0 || percent<=0 || percent>100 || friction<0) return null;
+  const stop=Math.ceil(points*percent/25)/4;
+  const perContract=stop*(contract==='NQ'?20:2)+friction;
+  const count=Math.floor(budget/perContract);
+  if(!Number.isSafeInteger(count) || !Number.isFinite(perContract)) return null;
+  return {stop,perContract,count,risk:count*perContract};
+}
+
 if(typeof module!=='undefined' && module.exports)
-  module.exports={priorForecasts};
+  module.exports={priorForecasts,positionScenario};

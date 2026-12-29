@@ -1,6 +1,6 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {priorForecasts}=require('../src/volsurface/replay/links.js');
+const {priorForecasts,positionScenario}=require('../src/volsurface/replay/links.js');
 const {runBacktest}=require('../src/volsurface/replay/backtest.js');
 
 test('a forecast must precede its exact target, without carrying the realized range',()=>{
@@ -26,4 +26,12 @@ test('unmatched dates remain in all sessions and are excluded only by a filter',
   assert.equal(runBacktest(rows,{regime:'normal'},index).matched,1);
   index.get('2025-01-06').origin='2025-01-06';
   assert.equal(runBacktest(rows,{regime:'wide'},index).matched,0);
+});
+
+test('stop ticks round up and size rounds down, including zero contracts and costs',()=>{
+  assert.deepEqual(positionScenario(101,'NQ',430,10,10),{stop:10.25,perContract:215,count:2,risk:430});
+  assert.equal(positionScenario(101,'MNQ',205,10,0).count,10);
+  assert.equal(positionScenario(101,'NQ',214,10,10).count,0);
+  for(const x of [NaN,0,-1,101]) assert.equal(positionScenario(101,'NQ',300,x,1),null);
+  assert.equal(positionScenario(100,'NQ',100,5,NaN),null);
 });
