@@ -1,10 +1,10 @@
 """Local market input contracts. All observations in this file are synthetic."""
 
-from datetime import UTC
+from datetime import UTC, datetime
 
 import pytest
 
-from volsurface.futures import STEP, read_bars, read_news
+from volsurface.futures import STEP, Bar, read_bars, read_news
 
 
 def test_repeated_wall_clock(tmp_path):
@@ -30,3 +30,11 @@ def test_depth_states(tmp_path):
     missing, balanced = read_bars(path)
     assert missing.queue is None
     assert balanced.queue == 0
+
+
+def test_spreadsheet_export(tmp_path):
+    path = tmp_path / "sheet.csv"
+    path.write_bytes(
+        b'\xef\xbb\xbf"zn","timestamp","nq","es"\r\n"101.5","2026-01-05T10:05-05:00","20","10"\r\n'
+    )
+    assert read_bars(path) == [Bar(datetime(2026, 1, 5, 15, 5, tzinfo=UTC), 10, 20, 101.5)]
