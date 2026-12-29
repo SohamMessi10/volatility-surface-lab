@@ -50,3 +50,11 @@ test('baseline policies can run before a fitted hedge is available', () => {
   assert.equal(trade.esQty, 0);
   assert.equal(trade.net, trade.unhedged);
 });
+
+
+test('negative betas put both legs on the same side', () => {
+  for (const gap of [-2, 2]) {
+    const [trade] = runBacktest(tape({gap, hedge: -1.5})).trades;
+    assert.equal(trade.esQty, 2 * trade.nqQty);
+  }
+});
