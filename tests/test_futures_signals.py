@@ -93,3 +93,12 @@ def test_constant_depth(observations):
     assert result.rank == baseline[-1].rank
     assert result.gap == pytest.approx(baseline[-1].gap)
     assert result.depth_rmse is None
+
+
+def test_scale(observations):
+    bars, models = observations
+    result = analyze([replace(b, nq=b.nq * 2) for b in bars], None)[-1]
+    assert result.gap == pytest.approx(models[-1].gap)
+    assert result.rank == models[-1].rank
+    assert result.fair == pytest.approx(2 * models[-1].fair)
+    assert result.hedge == pytest.approx(2 * models[-1].hedge)
