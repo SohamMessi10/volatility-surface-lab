@@ -124,3 +124,19 @@ test('hedge effectiveness measures net dollar variance on matched trades', () =>
   assert.equal(hedgeRisk([pairs[0], pairs[0]]).varianceReduction, null);
   assert.equal(hedgeRisk([pairs[0]]), null);
 });
+
+test('bootstrap samples whole days and weights the paired effect by executed trades', () => {
+  const trades = [1, 2, 3, 4, 5].flatMap(day =>
+    [100, -100].map(net => ({
+      signal: '2026-01-0' + day + 'T' + (net > 0 ? '10' : '11') + ':00-05:00',
+      net, gross: net, cost: 0, unhedged: 0
+    })));
+  // Each day's paired effects sum to zero. Resampling individual trades would spread them.
+  assert.deepEqual(summarizeTrades(trades).interval, [0, 0]);
+  const unequal = trades.slice(0, -1);
+  const first = summarizeTrades(unequal);
+  assert.equal(first.delta, 100 / 9);
+  assert.deepEqual(first.interval, summarizeTrades(unequal).interval);
+  assert.equal(first.interval[0], 0);
+  assert.equal(first.interval[1], 300 / 7);
+});
