@@ -77,3 +77,12 @@ test('changing price units rescales every forecast and both interval endpoints',
     }
   }
 });
+
+
+test('a realized range on either endpoint counts as a hit', () => {
+  const naive = {point: 10, lo: 7, hi: 12};
+  const study = [7, 12, 13].map((actual, i) => ({actual, naive, target: sessions(3)[i].date}));
+  const {metrics} = rangeComparison([...study, {}], ['naive']);
+  assert.equal(metrics.naive.coverage, 200 / 3);
+  assert.equal(metrics.naive.width, 5);
+});
