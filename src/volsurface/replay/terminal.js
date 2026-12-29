@@ -286,3 +286,107 @@ $('held').onclick=()=>detail('held');
 $('notesLink').onclick=()=>tab==='range'?$('rMethod').click():notes();
 $('shortcuts').onclick=shortcuts;
 $('export').onclick=()=>tab==='range'?exportRange():tab==='backtest'?exportStudy():exportCsv();
+
+function focusChart() {
+  const expanded=document.body.classList.toggle('focus');
+  $('expand').innerHTML=icon(expanded?'shrink':'expand');
+  const label=expanded?'Restore chart':'Expand chart';
+  $('expand').setAttribute('aria-label',label);
+  $('expand').title=label+' (F)';
+  all('header, .heading, .inspector, .payoff, footer').forEach(el=>el.inert=expanded);
+  $('expand').focus({preventScroll:true});
+  draw();
+}
+function theme(light) {
+  document.documentElement.classList.toggle('light',light);
+  $('theme').innerHTML=icon(light?'moon':'sun');
+  $('theme').setAttribute('aria-label',light?'Switch to dark theme':'Switch to light theme');
+
+}
+$('theme').onclick=()=>{
+  const light=!document.documentElement.classList.contains('light');
+  theme(light);
+  saveLocal('light',light);
+};
+$('expand').onclick=focusChart;
+$('compare').onclick=()=>{compare=!compare; draw()};
+$('estToggle').onclick=()=>{estimates=!estimates; draw()};
+$('minus').onclick=()=>adjustHedge(-1);
+$('plus').onclick=()=>adjustHedge(1);
+$('auto').onclick=()=>{override=null; showOutcome()};
+$('pin').onclick=()=>toggleSaved(selected());
+$('jump').onclick=jump;
+$('prev').onclick=()=>move(-1);
+$('next').onclick=()=>move(1);
+$('play').onclick=play;
+$('speed').onchange=()=>{
+  set('speedLabel',$('speed').selectedOptions[0].textContent);
+  if(timer!=null){stop();play()}
+};
+$('date').onchange=()=>{
+  const session=sessions.get($('date').value).ranked;
+  const same=session.find(d=>clock(d)===clock(selected()));
+  seek(same||session[0],false,true);
+};
+$('reset').onclick=()=>{
+  symbol='nq';compare=false;estimates=true;zoom=defaultZoom();override=null;
+  seek(rows[feed.focus],false,true);
+  toast('Initial close restored');
+};
+$('scrub').oninput=()=>seek(session().ranked[Number($('scrub').value)]);
+$('scrub').onpointerdown=stop;
+$('scrub').onpointermove=event=>{
+  const rect=$('scrub').getBoundingClientRect();
+  const t=clamp((event.clientX-rect.left-7)/Math.max(1,rect.width-14),0,1);
+  const day=session().ranked;
+  set('timeTip',clock(day[Math.round(t*(day.length-1))]));
+  $('timeTip').style.left=t*100+'%';
+  $('timeTip').hidden=false;
+};
+$('scrub').onpointerleave=()=>$('timeTip').hidden=true;
+all('#tabs button').forEach(button=>button.onclick=()=>switchTab(button.dataset.tab));
+all('#zoom button').forEach(button=>button.onclick=()=>{zoom=Number(button.dataset.zoom);draw(true)});
+document.addEventListener('keydown',e=>{
+  if(e.altKey||e.ctrlKey||e.metaKey||document.querySelector('dialog[open]')) return;
+  if(e.key==='Escape' && document.body.classList.contains('focus')) return focusChart();
+  if(['SELECT','INPUT'].includes(e.target.tagName)) return;
+  if(e.key==='?') return shortcuts();
+  if(tab!=='replay') return;
+  const key=e.key.toLowerCase();
+  if(key==='arrowleft' || key==='arrowright'){
+    e.preventDefault(); move(key==='arrowleft'?-1:1);
+  } else if(!e.repeat){
+    if(key===' ' && e.target.tagName!=='BUTTON'){e.preventDefault();play()}
+    if(key==='g') jump();
+    if(key==='b') toggleSaved(selected());
+    if(key==='f') focusChart();
+  }
+});
+document.addEventListener('visibilitychange',()=>{if(document.hidden) stop()});
+populateSources();
+if(window.parent!==window && window.name==="vollens-stat-arb"){
+  document.documentElement.classList.add("inWorkspace");
+  window.addEventListener("message",event=>{
+    if(event.source!==window.parent) return;
+    if(event.data==='vollens:pause') stop();
+    const toRange=event.data==='vollens:open:range';
+    if(!toRange && event.data!=='vollens:open:stat-arb') return;
+    if(toRange===(tab==='range')) return;
+    if(!toRange && !hasTape()){
+      window.parent.postMessage('vollens:view:range','*');
+      if(!document.querySelector('dialog[open]')) openImport();
+      return;
+    }
+    if(document.body.classList.contains('focus')) focusChart();
+    for(const dialog of all('dialog[open]')) dialog.close();
+    switchTab(toRange?'range':lastStudyTab);
+  });
+}
+theme(readLocal('light',!matchMedia('(prefers-color-scheme: dark)').matches));
+makeQuotes();
+bindPlots();
+switchFeed(feeds.indexOf(report));
+if(location.hash==='#forecast'||document.body.dataset.initial==='range') switchTab('range');
+const observer=new ResizeObserver(()=>draw());
+observer.observe($('priceChart'));
+observer.observe($('gapChart'));
