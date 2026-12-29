@@ -97,3 +97,33 @@ from the user. Stop distance is rounded up to 0.25 points. The per-contract loss
 scenario uses $20 per NQ point or $2 per MNQ point plus costs. Whole contracts are
 rounded down, including zero. Actual losses can exceed the scenario. The calculator
 does not size the ES hedge or change backtest results.
+
+## Backtest design
+
+- **Selection** uses the magnitude rank of a nonzero residual. The optional full filter
+  requires all three checks and a known clear news window. Signal times use Eastern
+  time. The opening window spans 09:30 up to, but excluding, 10:30.
+- **Timing** defaults to entry at the next five-minute close. An optional signal-close
+  assumption uses a price already observed in calculating the signal. Both are hypothetical
+  fills. The trade direction and contract count are fixed when the signal occurs.
+  One position reserves the book from signal through exit. The exit close can start a
+  new decision. The report counts signals skipped during a pending or open trade and
+  rejects incomplete price paths or paths that cross Eastern midnight.
+- **Benchmark** uses the same NQ position, entry, exit and NQ costs as each completed
+  trade. The paired difference is the ES leg after its own costs. The model, fixed
+  two-contract hedge and NQ-only alternatives all leave ZN unhedged. Drawdown is
+  measured at completed exits from a running peak starting at zero. Intratrade risk
+  can be larger.
+- **Hedge effectiveness** is `1 − Var(net hedged P&L) / Var(net NQ-only P&L)` using
+  sample variances of matched dollar outcomes. Negative values indicate increased
+  dispersion. The statistic needs at least two trades and positive benchmark variance.
+- **Uncertainty** uses 2,000 deterministic bootstrap draws of whole active dates with
+  replacement. Each draw divides the sum of paired net differences by the number of
+  trades drawn. The interval shows the 2.5th and 97.5th percentiles and requires at least
+  five active dates. This preserves dependence within a date. Few dates and dependence
+  across days make the interval fragile.
+- **Stability** can be inspected using a chronological split near 70% of ranked sessions
+  or custom inclusive dates. Earlier observations still supply the rolling model and rank
+  history. The sensitivity matrix recomputes the trade policy for each cutoff and holding
+  period. Selecting a cell changes both settings. Reusing the later period for model
+  selection compromises its value as an independent test.
