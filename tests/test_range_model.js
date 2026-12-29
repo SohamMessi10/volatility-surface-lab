@@ -85,3 +85,15 @@ test('future mutations can change the target label but never a forecast or an as
   assert.deepEqual(rangeComparison(full, keys, i), expected);
   assert.deepEqual(rangeComparison(changed, keys, i), expected);
 });
+
+test('the AR model scales the next log-relative forecast by the current known close', () => {
+  const rows = sessions(90);
+  // A period-two log ratio has AR slope -1, even as the price level changes.
+  for (let i = 1; i < rows.length; i++) {
+    const range = rows[i - 1].close * Math.exp(i % 2 ? -3 : -4);
+    rows[i].low = rows[i].close - range / 2;
+    rows[i].high = rows[i].close + range / 2;
+  }
+  const forecasts = rangeStudy(rows);
+  for (let i = 61; i < rows.length - 1; i++) approx(forecasts[i].ar.point, forecasts[i].actual);
+});
