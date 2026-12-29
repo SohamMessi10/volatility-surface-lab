@@ -32,3 +32,12 @@ test('fees, slippage and percentile filters are bounded', () => {
     assert.throws(() => runBacktest(tape(), opts), RangeError);
   }
 });
+
+
+test('a rank on the cutoff qualifies, a missing direction never does', () => {
+  assert.equal(runBacktest(tape()).matched, 1);
+  assert.equal(runBacktest(tape({rank: 89.99})).matched, 0);
+  for (const gap of [0, null, NaN, Infinity]) {
+    assert.equal(runBacktest(tape({gap})).matched, 0);
+  }
+});
