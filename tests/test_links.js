@@ -1,6 +1,6 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {priorForecasts,positionScenario,factorBreakdown}=require('../src/volsurface/replay/links.js');
+const {priorForecasts,positionScenario,factorBreakdown,lagPairs}=require('../src/volsurface/replay/links.js');
 const {runBacktest}=require('../src/volsurface/replay/backtest.js');
 
 test('a forecast must precede its exact target, without carrying the realized range',()=>{
@@ -41,4 +41,10 @@ test('attribution exactly reproduces the observed return including the residual'
   const b={time:'2026-01-05T14:35Z',es:101,zn:99,nq:101,gap:10,beta_es:1,beta_zn:.05};
   assert.deepEqual(factorBreakdown(a,b),{actual:100,es:100,zn:-5,intercept:-5,residual:10});
   assert.equal(factorBreakdown(a,a),null);
+});
+test('lag correlations preserve missing observations and reject constant inputs',()=>{
+  const days=[1,2,3,4,null,7].map(rv=>({rv}));
+  assert.equal(lagPairs(days,'rv').pairs.length,3);
+  assert.equal(lagPairs(days,'rv').r,1);
+  assert.equal(lagPairs(days.map(()=>({rv:3})),'rv').r,null);
 });
