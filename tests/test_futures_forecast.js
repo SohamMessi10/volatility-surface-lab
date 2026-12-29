@@ -63,3 +63,17 @@ test('an invalid implied volatility disables VXN only for that forecast origin',
   assert.ok(study[121].vxn);
   assert.equal(study[121].vxn.training, study[119].vxn.training + 1);
 });
+
+
+test('changing price units rescales every forecast and both interval endpoints', () => {
+  const rows = sessions(160);
+  const scaled = rows.map(r => ({...r, close: r.close * 10, high: r.high * 10, low: r.low * 10}));
+  const last = rangeStudy(rows).at(-1);
+  const other = rangeStudy(scaled).at(-1);
+  for (const key of ['naive', 'mean', 'ar', 'har', 'vxn']) {
+    for (const field of ['point', 'lo', 'hi']) {
+      assert.ok(Number.isFinite(last[key][field]));
+      assert.ok(Math.abs(last[key][field] * 10 - other[key][field]) < 1e-7);
+    }
+  }
+});
