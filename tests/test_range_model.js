@@ -97,3 +97,20 @@ test('the AR model scales the next log-relative forecast by the current known cl
   const forecasts = rangeStudy(rows);
   for (let i = 61; i < rows.length - 1; i++) approx(forecasts[i].ar.point, forecasts[i].actual);
 });
+
+test('HAR and HAR plus VXN recover known log regressions without leaking tomorrow’s features', () => {
+  for (const model of ['har', 'vxn']) {
+    const rows = sessions(142);
+    for (let i = 22; i < rows.length; i++) {
+      const previous = rows[i - 1];
+      const logMean = n => Math.log(rows.slice(i - n, i).reduce((a, b) => a + b.rv, 0) / n);
+      const y = -4 + 0.2 * logMean(1) - 0.4 * logMean(5) + 0.8 * logMean(22)
+        + (model === 'vxn' ? 0.3 * Math.log(previous.vxn) : 0);
+      const range = previous.close * Math.exp(y);
+      rows[i].low = rows[i].close - range / 2;
+      rows[i].high = rows[i].close + range / 2;
+    }
+    const forecasts = rangeStudy(rows);
+    for (let i = 81; i < rows.length - 1; i++) approx(forecasts[i][model].point, forecasts[i].actual);
+  }
+});
