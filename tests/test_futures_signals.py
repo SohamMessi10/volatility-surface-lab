@@ -1,5 +1,6 @@
 """Regression tests for economic invariants of the residual model."""
 
+from dataclasses import replace
 from datetime import UTC, datetime
 
 import pytest
@@ -19,3 +20,10 @@ from volsurface.residuals import analyze
 def test_clock_validation(stamp):
     with pytest.raises(ValueError, match="five-minute closes"):
         analyze([Bar(stamp, 10, 20, 30)], None)
+
+
+def test_equal_instants():
+    first = Bar(datetime.fromisoformat("2026-06-01T14:00Z"), 10, 20, 30)
+    second = replace(first, time=datetime.fromisoformat("2026-06-01T10:00-04:00"))
+    with pytest.raises(ValueError, match="strictly increasing"):
+        analyze([first, second], None)
