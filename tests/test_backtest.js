@@ -59,3 +59,29 @@ test('a pending order and open position block signals, the exit bar permits a ne
   assert.deepEqual(result.trades.map(t => t.equity), [-45, -90]);
   assert.deepEqual(result.trades.map(t => t.drawdown), [-45, -90]);
 });
+
+test('the full rule requires all checks and an explicitly clear news window', () => {
+  const variants = [
+    full, {...full, rank: null}, {...full, gap: 0}, {...full, rank: 89.99},
+    {...full, queue: 0}, {...full, queue: 0.04}, {...full, depth_rmse: 2.75},
+    {...full, depth_rmse: null}, {...full, news: null}, {...full, news: true},
+    {...full, gap: 4, queue: 0.04}
+  ];
+  const rows = variants.map((v, i) => bar('10:' + String(i * 5).padStart(2, '0'), v));
+  rows.push(bar('10:55'));
+  assert.equal(runBacktest(rows).matched, 8);
+  const result = runBacktest(rows, {rule: 'full', delay: 0});
+  assert.deepEqual(result.trades.map(t => t.index), [0, 10]);
+});
+
+test('date and time filters apply to the signal, including the start and end date', () => {
+  const rows = ['2026-02-25', '2026-02-26', '2026-02-27'].flatMap(day =>
+    ['09:25', '09:30', '09:35', '09:40', '10:25', '10:30', '10:35', '10:40']
+      .map(clock => bar(clock, signal, day)));
+  const dates = {start: '2026-02-26', end: '2026-02-26'};
+  const open = runBacktest(rows, {...dates, window: 'open'});
+  assert.deepEqual(open.trades.map(t => t.index), [9, 12]);
+  assert.equal(open.trades[1].entry, rows[13].time);
+  const later = runBacktest(rows, {...dates, window: 'later'});
+  assert.deepEqual(later.trades.map(t => t.index), [13]);
+});
