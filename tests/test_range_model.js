@@ -155,3 +155,31 @@ test('constant and collinear predictors return unavailable instead of unstable c
   assert.ok(collinear.at(-1).har);
   assert.equal(collinear.at(-1).vxn, null);
 });
+
+test('all comparison metrics share the same calibrated targets and close cutoff', () => {
+  const f = (point, lo, hi) => ({point, lo, hi});
+  const data = [
+    {target: 'A', actual: 10, naive: f(12, 9, 13), har: f(8, 7, 9)},
+    {target: 'B', actual: 11, naive: f(13, 9, 16), har: f(15, null, null)},
+    {target: 'C', actual: 20, naive: f(16, 15, 20), har: f(20, 18, 21)},
+    {target: 'D', actual: 99, naive: f(10, 9, 11), har: f(6, 4, 8)},
+    {target: null, actual: null, naive: null, har: null}
+  ];
+  const both = rangeComparison(data, ['naive', 'har'], 3);
+  assert.equal(both.count, 2);
+  assert.equal(both.first, 'A');
+  assert.equal(both.last, 'C');
+  assert.deepEqual(both.indices, [0, 2]);
+  assert.deepEqual(both.metrics.naive, {
+    count: 2, mae: 3, rmse: Math.sqrt(10), bias: -1, coverage: 100, width: 4.5
+  });
+  assert.deepEqual(both.metrics.har, {
+    count: 2, mae: 1, rmse: Math.sqrt(2), bias: -1, coverage: 50, width: 2.5
+  });
+  assert.equal(rangeComparison(data, ['naive'], 3).count, 3);
+  assert.equal(rangeComparison(data, ['naive', 'har']).count, 3);
+  assert.deepEqual(rangeComparison(data, ['vxn']).metrics.vxn, {
+    count: 0, mae: null, rmse: null, bias: null, coverage: null, width: null
+  });
+  assert.equal(rangeComparison(data, []).count, 0);
+});
