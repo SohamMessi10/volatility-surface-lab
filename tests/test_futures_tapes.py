@@ -1,10 +1,12 @@
 """Local market input contracts. All observations in this file are synthetic."""
 
+import sys
 from datetime import UTC, datetime
+from types import SimpleNamespace
 
 import pytest
 
-from volsurface.futures import STEP, Bar, add_quotes, read_bars, read_news
+from volsurface.futures import STEP, Bar, add_quotes, fetch_bars, read_bars, read_news
 
 
 def test_repeated_wall_clock(tmp_path):
@@ -93,3 +95,13 @@ def test_unanchored(book):
     assert first.queue == pytest.approx(0.6)
     assert first.ofi is None
     assert second.ofi == 2
+
+
+@pytest.mark.parametrize(
+    ("start", "stop"),
+    [("2020-01-02", "2020-01-02"), ("2020-01-03", "2020-01-01"), ("9999-01-01", "9999-01-02")],
+)
+def test_invalid_window(monkeypatch, start, stop):
+    monkeypatch.setitem(sys.modules, "yfinance", SimpleNamespace())
+    with pytest.raises(ValueError, match="exclusive end"):
+        fetch_bars(start, stop)
