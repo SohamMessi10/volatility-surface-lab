@@ -82,3 +82,9 @@ def test_invalid_source(tmp_path):
     with pytest.raises(ValueError, match="unknown replay source"):
         write_replay(output, [], None, source="unverified")
     assert not output.exists()
+
+
+def test_offline_assets(tmp_path):
+    path = tmp_path / "research" / "report.html"
+    assert main(["--empty", "-o", str(path)]) == 0
+    assert "<script src=" not in path.read_text().lower()
