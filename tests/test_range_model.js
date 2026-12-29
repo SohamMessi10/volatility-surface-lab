@@ -37,3 +37,32 @@ test('dates label observed sessions, the final forecast has no made-up target', 
   assert.deepEqual(rangeStudy([]), []);
   assert.throws(() => rangeStudy([rows[1], rows[0]]), /dates must increase/);
 });
+
+test('training, calibration and trailing windows use only completed observations', () => {
+  const rows = sessions(400);
+  const result = rangeStudy(rows);
+  const first = {naive: 0, mean: 19, ar: 61, har: 81, vxn: 81};
+  const counts = {naive: 1, mean: 20, ar: 60, har: 60, vxn: 60};
+  for (const key of keys) {
+    const start = first[key];
+    assert.equal(result.findIndex(r => r[key] != null), start);
+    assert.equal(result[start][key].training, counts[key]);
+    assert.equal(result[start][key].calibration, 0);
+    assert.equal(result[start + 39][key].lo, null);
+    assert.equal(result[start + 39][key].hi, null);
+    assert.equal(result[start + 40][key].calibration, 40);
+    assert.equal(result.at(-1)[key].training, counts[key] === 60 ? 252 : counts[key]);
+    for (const i of [start + 40, 399]) {
+      const f = result[i][key];
+      const errors = result.slice(Math.max(i - 126, start), i)
+        .map(r => Math.log(r.actual / r[key].point)).sort((a, b) => a - b);
+      assert.equal(f.calibration, errors.length);
+      for (const [name, p] of [['lo', 0.1], ['hi', 0.9]]) {
+        const h = p * (errors.length - 1), j = Math.floor(h);
+        const q = errors[j] * (1 - h + j) + errors[j + 1] * (h - j);
+        approx(f[name], f.point * Math.exp(q));
+      }
+    }
+  }
+  approx(result[31].mean.point, rows.slice(12, 32).reduce((s, r) => s + r.high - r.low, 0) / 20);
+});
