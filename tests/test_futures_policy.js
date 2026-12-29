@@ -17,3 +17,10 @@ test('unsupported timings cannot change execution assumptions silently', () => {
     assert.throws(() => runBacktest(tape(), options), RangeError);
   }
 });
+
+
+test('unknown rules, hedge policies and windows fail explicitly', () => {
+  for (const key of ['rule', 'hedge', 'window']) {
+    assert.throws(() => runBacktest(tape(), {[key]: 'invalid'}), RangeError);
+  }
+});
