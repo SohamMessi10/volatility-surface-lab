@@ -149,6 +149,42 @@ function rangeStudy(rows) {
   return study;
 }
 
+// Evaluate identical, fully calibrated target sessions for every selected model.
+// A forecast issued at endIndex cannot yet have a known target at that close.
+function rangeComparison(study, keys, endIndex = study.length - 1) {
+  const models = [...new Set(keys)];
+  const indices = [];
+  const complete = f => f && [f.point, f.lo, f.hi].every(Number.isFinite);
+  for (let i = 0; i < Math.min(endIndex, study.length - 1); i++) {
+    const row = study[i];
+    if (models.length && row.target && Number.isFinite(row.actual) &&
+        models.every(key => complete(row[key]))) indices.push(i);
+  }
+  const count = indices.length;
+  const metrics = Object.fromEntries(models.map(key => {
+    let abs = 0, sq = 0, bias = 0, hits = 0, width = 0;
+    for (const i of indices) {
+      const {actual} = study[i], {point, lo, hi} = study[i][key];
+      const error = point - actual;
+      abs += Math.abs(error);
+      sq += error * error;
+      bias += error;
+      width += hi - lo;
+      if (lo <= actual && actual <= hi) hits++;
+    }
+    return [key, {
+      count, mae: count ? abs / count : null, rmse: count ? Math.sqrt(sq / count) : null,
+      bias: count ? bias / count : null, coverage: count ? 100 * hits / count : null,
+      width: count ? width / count : null
+    }];
+  }));
+  return {
+    count, indices, metrics,
+    first: count ? study[indices[0]].target : null,
+    last: count ? study[indices[count - 1]].target : null
+  };
+}
+
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = {rangeStudy};
+  module.exports = {rangeStudy, rangeComparison};
 }
