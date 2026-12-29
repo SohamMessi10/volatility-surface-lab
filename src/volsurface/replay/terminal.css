@@ -240,3 +240,94 @@ footer .tools { gap:19px }
 footer button { font-weight:450; gap:7px }
 .footnote { gap:8px }
 .footnote span+span::before { content:'·'; margin-right:8px }
+/* Research views */
+.subheading { margin:-5px 0 18px; color:var(--muted); font-size:14px }
+.report { padding:var(--pad) }
+.report+.report { margin-top:var(--gap) }
+.caption { color:var(--muted); font-size:14px; margin-top:8px; line-height:1.6 }
+.tablewrap { overflow-x:auto; margin-top:18px }
+table { border-collapse:collapse; width:100%; text-align:right; font-size:14px; white-space:nowrap }
+th { color:var(--muted); font-weight:460; font-size:13px; background:var(--faint) }
+th,td { padding:13px 15px }
+td { border-bottom:1px solid var(--line) }
+tr:last-child td { border-bottom:0 }
+td:first-child,th:first-child,#ledger :is(td,th):nth-child(2) { text-align:left }
+td b { font-weight:530 }
+.share { display:flex; align-items:center; justify-content:flex-end; gap:10px }
+.share>i { width:clamp(64px,10vw,200px); background:var(--raise); height:6px; border-radius:6px; justify-content:flex-start }
+.share>i>i { height:100%; background:var(--brand); border-radius:6px }
+.share span { min-width:54px }
+.report>.line { flex-wrap:wrap }
+#intraday { display:flex; overflow-x:auto; align-items:end; padding:10px 3px 0; margin:20px 0 15px; gap:4px; position:relative;
+  background:repeating-linear-gradient(to top,transparent 0 39px,var(--line) 39px 40px) center bottom 31px / 100% 162px no-repeat }
+#intraday button { flex:1 0 27px; display:flex; justify-content:end; align-items:stretch; flex-direction:column; padding:0; border:0;
+  border-radius:5px; min-height:210px; gap:0; color:var(--muted); font-weight:440 }
+#intraday button:hover { background:var(--accent-fill); color:var(--ink) }
+#intraday button>* { pointer-events:none }
+#intraday button i { background:var(--brand); opacity:.68; border-radius:5px 5px 0 0 }
+#intraday button[aria-pressed=true] i { background:var(--accent); opacity:1; box-shadow:0 -5px 22px var(--glow) }
+#intraday span { text-align:center; display:block; font-size:12px; white-space:nowrap; min-height:32px; padding-top:7px; font-variant-numeric:tabular-nums }
+#intraday em { visibility:hidden; font-style:normal; font-size:12px; font-weight:560; padding-bottom:4px }
+#intraday button:is(:hover,[aria-pressed=true]) em { visibility:visible; color:var(--accent) }
+.binResult { border-top:1px solid var(--line); padding-top:16px; gap:20px }
+#bucketInfo { font-size:14px; color:var(--ink); line-height:1.55 }
+#bucketInfo b { color:var(--fg); font-weight:600; white-space:nowrap }
+.binResult .tools { gap:7px }
+.filters { margin-bottom:15px }
+.filters .tools { gap:8px; flex-wrap:wrap }
+select:not(.picker select) { padding:0 10px; max-width:100%; font-size:13px; font-weight:450 }
+#clearBin { color:var(--accent); font-size:13px }
+#ledger :is(td,th) { padding:9px 12px }
+#ledger .ico { width:16px; height:16px; vertical-align:middle }
+#ledger td:last-child { color:var(--muted); width:32px }
+#ledger td:first-child,#ledger th:first-child { width:40px; text-align:center; padding:5px }
+#ledger tr[data-index] { cursor:pointer; color:var(--ink) }
+#ledger tr[data-index]:is(:focus-within,:hover) { background:var(--faint) }
+#ledger tr[data-index]:hover td:last-child { color:var(--accent) }
+#ledger td button { font-weight:460; font-variant-numeric:tabular-nums }
+#ledger td.empty:only-child { width:auto; text-align:center; padding:60px 10px; color:var(--muted); white-space:normal }
+.pager { border-top:1px solid var(--line); padding-top:15px; font-size:13px; color:var(--muted) }
+.pager .tools { gap:6px }
+.pager .btn { width:34px; min-height:32px; height:32px }
+/* Dialogs */
+dialog { width:min(460px,94vw); border-radius:16px; background:var(--panel); border:1px solid var(--hair);
+  box-shadow:0 25px 100px #0006; color:var(--fg); padding:22px 25px 25px; max-height:88dvh; overscroll-behavior:contain }
+dialog::backdrop { background:#04071194; backdrop-filter:blur(5px) }
+dialog[open] { animation:arrive .18s ease-out }
+dialog h2 { font-size:21px }
+dialog>.line { margin-bottom:16px }
+dialog .icon { background:var(--faint) }
+body:has(dialog[open]) { overflow:hidden }
+dialog label { display:block; color:var(--ink); font-size:14px; font-weight:500 }
+.formrow { margin-top:14px }
+.formrow output { color:var(--accent); font-size:19px; font-weight:590 }
+#threshold { margin-top:12px }
+.scale { color:var(--muted); font-size:12px }
+.costFields { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:20px }
+.costFields input,.costFields select:not(.picker select) { border-radius:8px; border:1px solid var(--hair); height:40px; background:var(--faint);
+   padding:0 11px; width:100%; margin-top:7px; font-size:16px }
+#preview { background:var(--faint); padding:14px; border-radius:10px; margin:20px 0 }
+#preview .line { font-size:14px; color:var(--ink) }
+#preview .line+.line { padding-top:9px }
+.actions { margin-top:21px }
+#guide { width:min(540px,94vw) }
+#guideText { line-height:1.6; color:var(--ink) }
+#guideText b { color:var(--fg) }
+#guideText p { margin:10px 0 }
+#guideText .reading { color:var(--accent); font-size:21px; font-weight:550; letter-spacing:-.03em }
+#guideText details { border-top:1px solid var(--line); padding:12px 0 4px; margin-top:12px }
+#guideText summary { display:flex; justify-content:space-between; color:var(--fg); font-weight:550 }
+#guideText .line { margin:12px 0 }
+#guideText .btn { margin-top:12px }
+#toast { position:fixed; left:50%; transform:translateX(-50%); z-index:10; bottom:24px; background:var(--raise); border:1px solid var(--hair);
+   padding:11px 17px; max-width:92vw; box-shadow:0 8px 32px #0004; font-size:14px; border-radius:10px; text-align:center; pointer-events:none }
+
+.panel { background:var(--panel); border:1px solid var(--line); border-radius:14px; overflow:hidden }
+.workspace.reporting { display:block; margin-bottom:20px }
+.reporting .heading { justify-content:space-between; padding-bottom:0 }
+.reporting h1 { font-size:clamp(32px,3.25vw,48px) }
+.report h2 { font-size:20px }
+td:not(:first-child) { font:435 13px var(--mono); letter-spacing:-.025em }
+#ledger tr td button { font-family:var(--sans); font-size:14px }
+footer { border-top:1px solid var(--line); margin-top:25px }
+@keyframes arrive { from{transform:translateY(4px);opacity:.55} to{transform:translateY(0);opacity:1} }
