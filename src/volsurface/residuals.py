@@ -2,14 +2,17 @@
 
 from __future__ import annotations
 
+import base64
+import json
 import math
 from collections import deque
 from dataclasses import asdict, dataclass
 from datetime import datetime
+from pathlib import Path
 
 import numpy as np
 
-from .futures import ET, STEP, Bar
+from .futures import ET, STEP, Bar, demo
 
 FIT = 120
 HISTORY = 663
@@ -183,3 +186,61 @@ def _feed(bars: list[Bar], news: list[datetime] | None, focus: int | None, sourc
     data["first"] = bars[0].time.astimezone(ET).date().isoformat()
     data["last"] = bars[-1].time.astimezone(ET).date().isoformat()
     return data
+
+
+def write_replay(
+    path: Path,
+    bars: list[Bar],
+    news: list[datetime] | None,
+    *,
+    source: str,
+    focus: int | None = None,
+    linked: bool = False,
+    include_demo: bool = False,
+    daily_csv: str | None = None,
+    hourly_market: bool = False,
+) -> None:
+    if source == "empty" and not bars:
+        data = dict(empty=True, rows=[], prior_gaps=[], source="Local", simulation=False)
+    else:
+        data = _feed(bars, news, focus, source)
+    if daily_csv:
+        data["dailyCSV"] = daily_csv
+        data["dailyProvider"] = "hourly" if hourly_market else "CSV"
+    if include_demo and not data["simulation"]:
+        data["demo"] = _feed(*demo(), source="simulated")
+
+    # Inline the view and its assets. Generated reports also work directly from disk.
+    assets = Path(__file__).with_name("replay")
+    template = Path(__file__).with_name("residuals.html.in").read_text(encoding="utf-8")
+    for name in (
+        "terminal.css",
+        "study.css",
+        "range.css",
+        "range.html.in",
+        "range_inputs.js",
+        "range_model.js",
+        "links.js",
+        "range.js",
+        "study.html.in",
+        "backtest.js",
+        "import.js",
+        "study.js",
+        "state.js",
+        "charts.js",
+        "research.js",
+        "terminal.js",
+        "Geist-LICENSE.txt",
+    ):
+        template = template.replace("{{" + name + "}}", (assets / name).read_text(encoding="utf-8"))
+    for slot, filename in (("FONT", "geist-latin.woff2"), ("MONO", "geist-mono-latin.woff2")):
+        font = base64.b64encode((assets / filename).read_bytes()).decode("ascii")
+        template = template.replace("{{" + slot + "}}", font)
+    brand = '<span class="brand-mark" aria-hidden="true"></span>Volatility Surface Lab'
+    if linked:
+        brand = f'<a href="index.html" title="Back to the volatility surface">{brand}</a>'
+    html = template.replace("{{BRAND}}", brand).replace(
+        "{{DATA}}", json.dumps(data, allow_nan=False, separators=(",", ":")).replace("<", r"\u003c")
+    )
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(html, encoding="utf-8")
