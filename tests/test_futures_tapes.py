@@ -80,3 +80,9 @@ def test_flow_anchor(book, anchor, expected):
     first, _ = book(f"{anchor}Z,100,101,5,5", "14:04Z,100,101,8,5")
     assert first.ofi == expected
     assert first.queue == pytest.approx(3 / 13)
+
+
+def test_same_instant(book):
+    first, _ = book("14:00Z,100,101,8,5", "14:01Z,100,101,10,5", "14:01Z,100,101,12,4")
+    assert first.ofi == 5
+    assert first.queue == 0.5
