@@ -67,3 +67,10 @@ def test_price_reconciliation(observations):
     for i, m in enumerate(models):
         if m:
             assert m.fair + m.gap * bars[i - 1].nq / 10_000 == pytest.approx(bars[i].nq)
+
+
+def test_notional_hedge(observations):
+    bars, models = observations
+    for bar, m in zip(bars, models, strict=True):
+        if m:
+            assert m.hedge * bar.es * 50 == pytest.approx(m.beta_es * bar.nq * 20)
