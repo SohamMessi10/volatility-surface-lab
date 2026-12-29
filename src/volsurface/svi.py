@@ -55,6 +55,8 @@ _MIN_VAR_TOL = 1e-12
 _RHO_MAX = 0.999
 _SIGMA_MIN = 1e-4
 _SIGMA_MAX = 5.0
+_START_NFEV = 400  # evaluations for each starting point
+_POLISH_NFEV = 20_000  # evaluations to finish the best one, if it needs them
 
 
 @dataclass(frozen=True)
@@ -266,11 +268,8 @@ def fit_svi_slice(
     b0 = float(np.clip(0.5 * (abs(slope_l) + abs(slope_r)), 0.01, 1.0))
     beta0 = min(b0 / 2.0, 0.5)  # b = 2 beta / (1 + |rho|)
 
-    best = None
-    for rho0, m0, sig0 in itertools.product((-0.6, 0.0, 0.6), (k_atm_min, 0.0), (0.05, 0.2, 0.5)):
-        x0 = np.array([w_min, beta0 * (1.0 + abs(rho0)), rho0, m0, sig0])
-        x0 = np.clip(x0, lower, np.where(np.isfinite(upper), upper, x0))
-        res = least_squares(
+    def solve(x0: NDArray[np.float64], max_nfev: int) -> Any:
+        return least_squares(
             resid,
             x0,
             jac=jac,
@@ -280,11 +279,22 @@ def fit_svi_slice(
             ftol=1e-14,
             xtol=1e-14,
             gtol=1e-14,
-            max_nfev=400,
+            max_nfev=max_nfev,
         )
+
+    best = None
+    for rho0, m0, sig0 in itertools.product((-0.6, 0.0, 0.6), (k_atm_min, 0.0), (0.05, 0.2, 0.5)):
+        x0 = np.array([w_min, beta0 * (1.0 + abs(rho0)), rho0, m0, sig0])
+        x0 = np.clip(x0, lower, np.where(np.isfinite(upper), upper, x0))
+        res = solve(x0, _START_NFEV)
         if best is None or res.cost < best.cost:
             best = res
     assert best is not None
+    if not best.success:
+        # With few quotes on one side of the minimum, that wing is barely determined: b, rho and
+        # sigma trade off along a long flat valley and every start can run out of evaluations.
+        # The fit is already close, so finish it instead of rejecting it.
+        best = solve(best.x, _POLISH_NFEV)
 
     params = _params_from_x(best.x)
     iv_fit = svi_implied_vol(k_arr, T, params)

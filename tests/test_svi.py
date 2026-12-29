@@ -7,6 +7,8 @@ import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
+from volsurface import svi
+from volsurface.market import generate_market
 from volsurface.svi import (
     SliceFit,
     SVIParams,
@@ -174,3 +176,19 @@ def test_analytic_jacobian_matches_finite_differences():
             )
             continue
         np.testing.assert_allclose(_model_jac(x, k), num, atol=1e-8)
+
+
+@pytest.mark.parametrize(("seed", "T"), [(0, 0.1), (5, 0.25), (6, 0.1)])
+def test_weakly_determined_wing_still_converges(seed, T):
+    """Few strikes past the smile's minimum: every start used to stop at its evaluation limit."""
+    market = generate_market(noise=1, seed=seed)
+    k, iv = next((k, iv) for t, k, iv in market.slices() if t == T)
+    fit = fit_svi_slice(k, iv, T)
+    assert fit.success, fit.message
+    assert fit.rmse_vol_points < 0.2
+
+
+def test_a_fit_that_cannot_finish_is_still_reported(monkeypatch):
+    monkeypatch.setattr(svi, "_POLISH_NFEV", 1)
+    k, iv = next((k, iv) for t, k, iv in generate_market(noise=1, seed=0).slices() if t == 0.1)
+    assert not fit_svi_slice(k, iv, 0.1).success
