@@ -173,3 +173,36 @@ by construction, and these means are sensitive to outliers. Yahoo provides gener
 front-month prices with no guarantee of contract continuity. It supplies neither a
 historical queue here nor a scheduled news calendar. **The full three-check rule remains
 untested on market data.** No price data from that run is distributed in this repository.
+
+## Reproduce a report
+
+Install the project as described in [README](README.md). These commands create standalone
+HTML files with embedded data, with no browser network dependency.
+
+```bash
+python -m volsurface.stat_arb -o out/residuals.html
+python -m volsurface.stat_arb --link-options -o docs/residuals.html
+```
+
+The second command adds a link back to the adjacent options page. It writes only
+`docs/residuals.html`. Both commands build the import-only interface from
+[`residuals.html.in`](src/volsurface/residuals.html.in) and the
+[replay assets](src/volsurface/replay), including Geist and Geist Mono under the SIL Open Font License.
+Regenerate the page when changing these files. Use the following for a personal
+historical replay.
+
+```bash
+python -m pip install -e ".[fetch]"
+python -m volsurface.stat_arb --yahoo 2026-10-27 2026-11-25 -o data/market.html
+```
+
+Add `--include-demo` to a Yahoo or CSV command to include a simulated source.
+The file opens on the requested market or CSV source. Switching sources loads a separate set of closes,
+model estimates, checks and outcomes. The same cost and cutoff choices apply to both.
+
+The end date is exclusive. Yahoo limits five-minute history, so choose a recent window
+of roughly one trading month if the example dates have expired. The provider labels bars
+by their opening times. The loader intersects all three timestamps, keeps five-minute
+intervals starting between 09:30 and 15:55 Eastern, and labels them by the close. Keep
+reports and exports containing provider data private. Check for contract rolls and stale
+quotes. Dated contracts from a licensed feed are preferable for a controlled study.
