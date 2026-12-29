@@ -13,3 +13,12 @@ def test_empty_inputs(tmp_path, args, capsys):
     assert main([*args, "-o", str(page)]) == 3
     assert "empty mode" in capsys.readouterr().err
     assert not page.exists()
+
+
+def test_simulation_isolated(tmp_path, capsys):
+    daily = tmp_path / "input.csv"
+    daily.write_text("date,high,low,close\n")
+    page = tmp_path / "report.html"
+    assert main(["--simulate", "--daily", str(daily), "-o", str(page)]) == 3
+    assert "cannot be paired" in capsys.readouterr().err
+    assert not page.exists()
