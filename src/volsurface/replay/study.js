@@ -210,3 +210,58 @@ function drawStudy(){
   };
   highlight(testIndex);
 }
+
+function viewTrade(){
+  const t=studyResult?.trades[testIndex-1];
+  if(!t) return;
+  const r=rows[t.index];
+  const row=(name,value)=>'<div class="line">'+name+'<b>'+value+'</b></div>';
+  const range=priorByDate.get(dateOf(r));
+  info('Trade '+testIndex+' · '+labelDate(dateOf(r)),row('Signal',clock(r)+' ET · '+bp(r.gap))+
+    (range?row('Prior NQ forecast',range.origin+' · '+pts(range.point)):'')+
+    row('Entry to exit',etTime(t.entry)+' – '+etTime(t.exit)+' ET')+
+    row(position(t.nqQty)+' NQ',cash(t.nq))+row(position(t.esQty)+' ES',cash(t.es))+
+    row('Fees and slippage',cash(-t.cost))+row('Net',cash(t.net))+row('Same trade without ES',cash(t.unhedged))+
+    '<p>Replay shows the signal close and its five-minute outcome using the model hedge.</p>'+
+    '<button id="tradeReplay" class="btn">View signal in Replay</button>');
+  $('tradeReplay').onclick=()=>{
+    $('guide').close(); current=t.index; override=null; switchTab('replay');
+  };
+}
+
+$('inspectTrade').onclick=viewTrade;
+$('testInterval').onclick=()=>info('Paired interval',
+  '<p>For each trade, subtract the net P&L of the same NQ position without ES. The difference includes the cost of hedging.</p>'+
+  '<p>Resample whole active trading days with replacement 2,000 times. Divide each draw’s total difference by its trade count. The 2.5th and 97.5th percentiles give the interval.</p>'+
+  '<p>This keeps trades from the same day together. Few days, dependence between days and repeated parameter searches can all make it unreliable.</p>');
+$('testMethod').onclick=()=>info('Backtest method',
+  '<p>The model fits the previous 120 valid five-minute returns, excluding the current close. The absolute gap is ranked against 663 earlier gaps. The strategy buys one NQ below the estimate or sells one above it, freezing hedge size at the signal. ZN is unhedged.</p>'+
+  '<p>Reserve one position from signal to exit. A new signal is allowed at the exit close. Exclude paths with missing bars or a change of Eastern calendar date. Filters use signal times, with 10:30 ET included in the later window.</p>'+
+  '<p>Trades use closing prices with fees and slippage on both legs. Drawdown measures the decline from the highest cumulative net result at completed exits, starting at zero. Intratrade losses may be larger.</p>'+
+  '<p>Earlier and later periods split ranked sessions chronologically near 70%. A later period used to choose settings is no longer an independent test. The sensitivity table rounds mean net dollars and can change the trade count.</p>');
+
+$('testFees').onclick=()=>settings(true);
+$('testCut').oninput=()=>set('testCutValue',$('testCut').value+'%');
+$('testRules').onchange=e=>{
+  if(e.target===$('testCut')){
+    params={...params,threshold:Number(e.target.value)};
+    logPage=0;
+  }
+  if($('testStart').value>$('testEnd').value){
+    const opposite=e.target===$('testStart')?'testEnd':'testStart';
+    $(opposite).value=e.target.value;
+  }
+  showBacktest();
+};
+$('testReset').onclick=()=>{
+  for(const el of all('select',$('testRules'))) el.selectedIndex=0;
+  params={...defaults}; logPage=0;
+  initStudy();
+  showBacktest();
+};
+all('#testMode button').forEach(b=>b.onclick=()=>{
+  riskMode=b.dataset.mode==='drawdown';
+  press('testMode','mode',b.dataset.mode);
+  drawStudy();
+});
+new ResizeObserver(drawStudy).observe($('testPlot'));
