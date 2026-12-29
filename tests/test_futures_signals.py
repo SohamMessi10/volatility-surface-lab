@@ -5,8 +5,8 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from volsurface.futures import Bar
-from volsurface.residuals import analyze
+from volsurface.futures import STEP, Bar, demo
+from volsurface.residuals import FIT, analyze
 
 
 @pytest.mark.parametrize(
@@ -40,3 +40,16 @@ def test_calendar_granularity():
     when = datetime(2026, 1, 2, 14, 30, tzinfo=UTC)
     with pytest.raises(ValueError, match="schedule events"):
         analyze([Bar(when, 10, 20, 30)], [when + timedelta(seconds=1)])
+
+
+@pytest.fixture(scope="module")
+def observations():
+    bars, news, _ = demo()
+    return bars, analyze(bars, news)
+
+
+def test_warmup(observations):
+    bars, models = observations
+    valid = [i for i in range(1, len(bars)) if bars[i].time - bars[i - 1].time == STEP]
+    assert all(m is None for m in models[: valid[FIT]])
+    assert models[valid[FIT]] is not None
