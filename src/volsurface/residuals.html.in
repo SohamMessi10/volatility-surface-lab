@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<title>Statistical arbitrage · VolLens</title>
+<style>
+@font-face{font-family:Geist;src:url(data:font/woff2;base64,{{FONT}}) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:GeistMono;src:url(data:font/woff2;base64,{{MONO}}) format("woff2");font-weight:100 900;font-display:swap}
+{{terminal.css}}
+{{study.css}}
+{{range.css}}
+</style>
+<script type="text/plain" id="fontLicense">{{Geist-LICENSE.txt}}</script>
+</head>
+<body>
+
+<header class="wrap topbar">
+  <div class="brand">{{BRAND}}</div>
+  <nav id="tabs" aria-label="Statistical arbitrage">
+    <button data-tab="replay" aria-current="page">Replay</button>
+    <button data-tab="range">NQ range</button>
+    <button data-tab="analysis">Analytics</button>
+    <button data-tab="backtest">Backtest</button>
+    <button data-tab="log">Signal log</button>
+  </nav>
+  <div class="tools">
+      <div id="sourceBox" class="picker">
+        <i data-icon="flask" id="sourceGlyph"></i><span id="source"></span>
+        <select id="sourceSelect" aria-label="Data source" hidden></select>
+        <i data-icon="down" class="chev" hidden></i>
+      </div>
+      <span class="divider"></span>
+      <button class="icon" id="theme" aria-label="Switch to light theme" title="Switch theme"><i data-icon="sun"></i></button>
+      <button class="btn" id="export" aria-label="Export CSV" title="Export all ranked closes as CSV"><i data-icon="download"></i><span>Export CSV</span></button>
+
+  </div>
+</header>
+<main class="wrap">
+  <div class="workspace">
+    <section class="heading">
+      <h1 id="pageTitle">Statistical arbitrage</h1>
+      <div id="intro">
+        <p id="lede"></p>
+        <button class="btn primary" id="jump" title="Next gap at or above the cutoff (G)">Next large gap<i data-icon="arrow"></i></button>
+      </div>
+      <button class="btn" id="rangeLoad" hidden>Import daily CSV</button>
+      <button class="btn" id="settings" aria-label="Parameters" title="Parameters">Parameters</button>
+    </section>
+    <aside class="inspector" aria-label="Signal checks">
+      <div class="distribution">
+        <button id="meter" aria-label="Adjust the gap rank cutoff">
+          <span>Gap percentile</span><strong id="rank"></strong>
+        </button>
+        <div id="histogram" role="img"></div>
+        <div id="frequency"></div>
+      </div>
+      <div id="checkList">
+        <div class="line">
+          <h2>Signal checks</h2>
+          <span id="status"></span>
+        </div>
+        <button class="detail" data-detail="rank"><i id="rankCheck"></i>Rank cutoff<b id="cut"></b></button>
+        <button class="detail" data-detail="queue"><i id="queueCheck"></i>Queue imbalance<b id="queue"></b></button>
+        <button class="detail" data-detail="depth"><i id="errorCheck"></i>Depth RMSE change<b id="error"></b></button>
+      </div>
+      <div class="context">
+        <button class="fact" data-detail="path">Lead–lag<b id="lead"></b></button>
+        <button class="fact" data-detail="news">News window<b id="news"></b></button>
+        <button class="fact" id="replayRange">NQ range<b id="replayRangeValue"></b></button>
+        <button class="fact" data-detail="hedge">Hedge ratio<b id="hedge"></b></button>
+      </div>
+    </aside>
+    <div id="replay">
+      <section class="market" aria-label="Interactive futures charts">
+        <div class="line stageTop">
+          <div class="studyName"><b>Residual reversion</b><span>5 min</span></div>
+          <div class="tools">
+      <div id="dateBox" class="picker btn">
+        <i data-icon="calendar"></i><span id="sessionName"></span><i data-icon="down" class="chev"></i>
+        <select id="date" aria-label="Replay date"></select>
+      </div>
+      <button id="reset" class="btn icon" title="Return to initial close" aria-label="Return to initial close"><i data-icon="reset"></i></button>
+
+          </div>
+        </div>
+        <div class="line instruments">
+          <div id="quotes" aria-label="Select the main chart"></div>
+          <button id="compare" aria-pressed="false" title="Compare all three futures in basis points">Compare</button>
+        </div>
+        <div class="chartbar line">
+          <div class="keys">
+            <span id="lineKey"><i class="sample"></i><span id="lineName">NQ close</span></span>
+            <button id="estToggle" aria-pressed="true" title="Show or hide NQ estimates"><i class="sample tick"></i>Estimate <span id="fair"></span></button>
+          </div>
+          <div class="charttools">
+            <div id="zoom" class="segment" role="group" aria-label="Chart window">
+              <button data-zoom="13">1H</button><button data-zoom="37" aria-pressed="true">3H</button><button data-zoom="0">Day</button>
+            </div>
+            <button class="icon" id="expand" aria-label="Expand chart" title="Expand chart (F)"><i data-icon="expand"></i></button>
+          </div>
+        </div>
+        <div id="plotArea" tabindex="0" role="group" aria-label="Select a close. Drag across the chart or use the left and right arrow keys.">
+          <div class="plot" id="priceChart"></div>
+          <div class="gapbar line">
+            <div class="gapLabel"><span>NQ gap</span><b id="gap"></b></div>
+            <button id="held" title="Follow the original gap for five minutes"><i class="diamond"></i><span>Original gap after 5 min</span> <b id="heldLabel"></b></button>
+          </div>
+          <div class="plot" id="gapChart"></div>
+          <div id="cross" hidden></div>
+        </div>
+        <div class="transport">
+          <div class="steps">
+            <button class="icon" id="prev" aria-label="Previous close" title="Previous close (←)"><i data-icon="prev"></i></button>
+            <button id="play" aria-label="Play replay" title="Play or pause (Space)"><i data-icon="play"></i></button>
+            <button class="icon" id="next" aria-label="Next close" title="Next close (→)"><i data-icon="next"></i></button>
+          </div>
+          <output id="clock"></output>
+          <div class="timeline">
+            <div id="track"><span id="played"></span><div id="ticks"></div></div>
+            <input id="scrub" type="range" min="0" step="1" value="0" aria-label="Replay time">
+            <span id="timeTip" hidden></span>
+          </div>
+          <div class="picker speed"><span id="speedLabel">1×</span><i data-icon="down" class="chev"></i>
+            <select id="speed" aria-label="Replay speed">
+              <option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+
+      <section class="payoff" aria-label="Five-minute outcome">
+        <div class="line">
+          <div class="paytitle"><h2>Five-minute P&amp;L</h2><span id="interval"></span></div>
+          <div class="tools">
+          <button id="pin" class="ghost" title="Save this close to the signal log (B)" aria-label="Save close" aria-pressed="false"><i data-icon="bookmark"></i><span>Save close</span></button>
+              <button class="ghost" id="editCosts" aria-label="Edit costs"><span>Edit costs</span></button>
+        </div>
+      </div>
+      <div id="legs">
+        <div><span class="legtitle"><span id="nqSide"></span></span><strong id="nqPnl"></strong></div>
+        <div>
+          <div class="legtitle"><span id="esSide"></span>
+            <div class="stepper">
+              <button id="minus" aria-label="Decrease ES contracts" title="Decrease ES contracts"><i data-icon="minus"></i></button>
+              <button id="plus" aria-label="Increase ES contracts" title="Increase ES contracts"><i data-icon="plus"></i></button>
+            </div>
+            <button id="auto" hidden title="Use the calculated hedge">Auto</button>
+          </div>
+          <strong id="esPnl"></strong>
+        </div>
+        <div><span class="legtitle">Gross P&amp;L</span><strong id="gross"></strong></div>
+        <div><span class="legtitle">Costs</span><strong id="fees"></strong></div>
+        <div><span class="legtitle">Net P&amp;L</span><strong id="net"></strong></div>
+      </div>
+      <div class="line factorJump"><span>Hypothetical fills at closing prices</span><button id="factorLink" class="ghost">Factor attribution<i data-icon="right"></i></button></div>
+      <div id="emptyOutcome" hidden></div>
+      <details id="breakdown">
+        <summary><i data-icon="down"></i>Calculation <span id="manualNote"></span></summary>
+        <div id="math"></div>
+      </details>
+    </section>
+    </div>
+  </div>
+
+  {{study.html.in}}
+  {{range.html.in}}
+  <div id="analysis" hidden>
+    <div id="study" class="subheading"></div>
+    <section class="panel report">
+      <div class="line"><h2>Five-minute outcomes</h2><button class="ghost" id="openLog">View signal log <i data-icon="right"></i></button></div>
+      <p class="caption">A gap narrows when its absolute size falls. Only closes with a nonzero gap and an adjacent outcome count.</p>
+      <div class="tablewrap"><table aria-label="Outcomes by screen"><thead><tr><th>Sample</th><th>Closes</th><th>Narrowed</th><th>Mean gross</th><th>Mean net</th></tr></thead><tbody id="summary"></tbody></table></div>
+      <p class="caption" id="coverage"></p>
+    </section>
+    <section class="panel report" id="factors">
+      <div class="line"><h2>Factor attribution</h2><div class="tools"><button class="icon" id="factorPrev" aria-label="Earlier close"><i data-icon="left"></i></button><span id="factorDate"></span><button class="icon" id="factorNext" aria-label="Later close"><i data-icon="right"></i></button></div></div>
+      <div class="factorLayout"><div id="factorBars"></div><div><p id="factorResult"></p>
+        <p class="caption">Each contribution equals the five-minute factor return times its sensitivity, estimated on 120 earlier returns. This explains a concurrent move and does not estimate risk premia.</p>
+        <button id="factorReplay" class="ghost">View in Replay<i data-icon="right"></i></button>
+      </div></div>
+    </section>
+    <section class="panel report" id="rhythm">
+      <div class="line"><h2>Time of day</h2><span class="subtle" id="bucketTitle"></span></div>
+      <p class="caption">Share of closes at or above the rank cutoff in each 15-minute window. Select a window to inspect its signals.</p>
+      <div id="intraday" aria-label="Frequency of large gaps by quarter hour"></div>
+      <div class="binResult line">
+        <div id="bucketInfo" aria-live="polite"></div>
+        <div class="tools">
+          <button class="btn icon" id="binBack" aria-label="Earlier window"><i data-icon="left"></i></button>
+          <button class="btn icon" id="binNext" aria-label="Later window"><i data-icon="right"></i></button>
+          <button class="btn" id="bucketLog">Inspect closes<i data-icon="right"></i></button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div id="log" hidden>
+    <section class="panel report">
+      <div class="line filters">
+        <div id="scope" class="segment" role="group" aria-label="Signal filter">
+          <button data-filter="large">Large gaps</button><button data-filter="pass">All checks</button>
+          <button data-filter="all">All closes</button><button data-filter="saved"><i data-icon="bookmark"></i>Saved</button>
+        </div>
+        <div class="tools">
+          <button id="clearBin" class="btn" hidden></button>
+          <select id="filterDate" aria-label="Filter by session"></select>
+          <select id="sort" aria-label="Order by">
+            <option value="time">Newest first</option><option value="rank">Highest rank</option>
+            <option value="gap">Largest gap</option><option value="best">Highest net</option><option value="worst">Lowest net</option>
+          </select>
+        </div>
+      </div>
+      <p id="logInfo" class="caption"></p>
+      <div class="tablewrap"><table id="ledger" aria-label="Signal log">
+        <thead><tr><th><i data-icon="bookmark" aria-label="Saved"></i></th><th>Close · ET</th><th>NQ gap</th><th>Rank</th><th class="wide">Checks</th><th class="wide">After 5 min</th><th>Net P&amp;L</th><th></th></tr></thead>
+        <tbody id="records"></tbody>
+      </table></div>
+      <div class="line pager"><span id="count"></span><div class="tools">
+        <button id="pagePrev" class="btn icon" aria-label="Previous page"><i data-icon="left"></i></button>
+        <button id="pageNext" class="btn icon" aria-label="Next page"><i data-icon="right"></i></button>
+      </div></div>
+    </section>
+  </div>
+
+  <footer class="line">
+    <div class="footnote"><span id="sourceNote"></span><span id="cadence">5 min</span><span>Eastern time</span></div>
+    <div class="tools"><button id="notesLink">Model notes</button><button id="shortcuts">Shortcuts</button></div>
+  </footer>
+</main>
+
+<dialog id="parameters" aria-labelledby="paramTitle">
+  <div class="line"><h2 id="paramTitle">Parameters</h2><button class="icon" aria-label="Cancel changes" data-close><i data-icon="close"></i></button></div>
+  <form id="paramForm">
+    <div class="formrow">
+      <label for="threshold" class="line">Minimum gap percentile <output id="rankValue"></output></label>
+      <input type="range" id="threshold" min="50" max="99" step="1" value="90">
+      <div class="line scale"><span>50%</span><span>99%</span></div>
+    </div>
+    <div class="costFields">
+      <label for="fee">Fee per side ($)<input id="fee" type="number" step="0.01" min="0" max="1000" value="2.50" required></label>
+      <label for="slip">Slippage per fill<select id="slip"><option value="0">0 ticks</option><option value="0.25">0.25 tick</option><option value="0.5" selected>0.5 tick</option><option value="1">1 tick</option><option value="2">2 ticks</option></select></label>
+    </div>
+    <p class="caption">Both legs incur costs on entry and exit. One tick is $5 per NQ and $12.50 per ES.</p>
+    <div id="preview"></div>
+    <div class="line actions"><button type="button" id="defaults" class="ghost"><i data-icon="reset"></i>Reset defaults</button><button class="btn primary" type="submit">Apply changes</button></div>
+  </form>
+</dialog>
+<dialog id="guide" aria-labelledby="guideTitle">
+  <div class="line"><h2 id="guideTitle">Model notes</h2><button data-close aria-label="Close" class="icon"><i data-icon="close"></i></button></div>
+  <div id="guideText"></div>
+</dialog>
+<div id="toast" role="status" hidden></div>
+
+<script id="payload" type="application/json">{{DATA}}</script>
+<script>
+'use strict';
+{{state.js}}
+{{charts.js}}
+{{research.js}}
+{{backtest.js}}
+{{import.js}}
+{{range_inputs.js}}
+{{range_model.js}}
+{{links.js}}
+{{study.js}}
+{{range.js}}
+{{terminal.js}}
+</script>
+</body>
+</html>
