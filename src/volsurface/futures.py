@@ -11,6 +11,8 @@ from datetime import time as wall_time
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+import numpy as np
+
 STEP = timedelta(minutes=5)
 ET = ZoneInfo("America/New_York")
 
@@ -139,6 +141,43 @@ def add_quotes(bars: list[Bar], path: Path) -> list[Bar]:
             )
         )
     return result
+
+
+def demo() -> tuple[list[Bar], list[datetime], int]:
+    """Illustration. Seed and two moves selected to match the narrated case after rounding."""
+    rng = np.random.default_rng(136)
+    first = datetime(2026, 2, 2, 9, 30, tzinfo=ET)
+    sessions = [first + timedelta(days=d) for d in range(25) if d % 7 < 5 and d != 14]
+    times = [day + i * STEP for day in sessions for i in range(79)]
+    focus = len(times) - 21  # 14:20 ET
+    n = len(times)
+    # Tick-rounded point moves. The simulated queue explains part of the current
+    # noise, with no rule requiring it to revert on the next bar.
+    bid = rng.integers(25, 141, n)
+    ask = rng.integers(25, 141, n)
+    bid[focus], ask[focus] = 96, 104
+    es = rng.normal(0, 2.8, n).round(2)
+    es = np.rint(es * 4) / 4
+    zn = rng.integers(-2, 3, n) / 64
+    nq = 4.725 * es - 60 * zn + 10 * (bid - ask) / (bid + ask) + rng.normal(0, 5.45, n)
+    nq = np.rint(nq * 4) / 4
+    es[focus : focus + 2] = [2.5, -6.25]
+    nq[focus : focus + 2] = [0.25, -18]
+    zn[focus : focus + 2] = 0
+
+    def prices(changes, anchor):
+        levels = np.cumsum(changes)
+        return levels + (anchor - levels[focus])
+
+    tape = [
+        Bar(time.astimezone(UTC), float(s), float(nq_price), float(z), int(b), int(a))
+        for time, s, nq_price, z, b, a in zip(
+            times, prices(es, 6000), prices(nq, 23062.5), prices(zn, 110), bid, ask, strict=True
+        )
+    ]
+    news = [(day + timedelta(minutes=30)).astimezone(UTC) for day in sessions[::3]]
+    news.append((sessions[-1] + timedelta(minutes=270)).astimezone(UTC))
+    return tape, news, focus
 
 
 def fetch_bars(start: str, end: str) -> list[Bar]:
