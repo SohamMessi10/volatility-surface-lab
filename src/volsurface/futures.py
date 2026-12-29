@@ -5,7 +5,7 @@ from __future__ import annotations
 import csv
 import math
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -96,3 +96,45 @@ def read_bars(path: Path) -> list[Bar]:
 
 def read_news(path: Path) -> list[datetime]:
     return [time for time, _ in _rows(path, set())]
+
+
+def _quotes(path: Path) -> Iterator[Quote]:
+    fields = ("bid", "ask", "bid_size", "ask_size")
+    for time, row in _rows(path, set(fields)):
+        q = Quote(time, *(_positive(row[k]) for k in fields))
+        if q.bid >= q.ask:
+            raise ValueError("NQ quotes must have bid < ask")
+        yield q
+
+
+def add_quotes(bars: list[Bar], path: Path) -> list[Bar]:
+    """Aggregate ordered NQ events in (t-5m, t]. Never carry a stale snapshot across bars.
+
+    Only report OFI with a preceding boundary quote no more than one bar old.
+    Assumes a complete, sequenced feed inside the interval.
+    """
+    stream = _quotes(path)
+    q = next(stream, None)
+    old = None
+    result = []
+    for bar in bars:
+        start = bar.time - STEP
+        while q and q.time <= start:
+            old, q = q, next(stream, None)
+        anchored = old is not None and old.time >= start - STEP
+        end = None
+        flow = 0.0
+        while q and q.time <= bar.time:
+            if old is not None:
+                flow += flow_change(old, q)
+            end = old = q
+            q = next(stream, None)
+        result.append(
+            replace(
+                bar,
+                bid_size=end.bid_size if end else None,
+                ask_size=end.ask_size if end else None,
+                ofi=flow if end and anchored else None,
+            )
+        )
+    return result
