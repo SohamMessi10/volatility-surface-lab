@@ -17,3 +17,15 @@ test('duplicate observations fail even if their price fields differ', () => {
   rows[2].date = rows[1].date;
   assert.throws(() => rangeStudy(rows), /dates must increase/);
 });
+
+
+test('a non-positive range cannot generate a target or a naive forecast', () => {
+  for (const high of [95, 94, Infinity, null]) {
+    const rows = sessions(3);
+    rows[1].high = high;
+    const study = rangeStudy(rows);
+    assert.equal(study[0].actual, null);
+    assert.equal(study[1].naive, null);
+    assert.equal(study[2].naive.calibration, 0);
+  }
+});
