@@ -137,3 +137,9 @@ def test_treasury_attribution(leg):
     assert changed["remaining"] == pytest.approx(baseline["remaining"] - 100)
     for key in ("nq_pnl", "es_unit", "contracts"):
         assert changed[key] == baseline[key]
+
+
+@pytest.mark.parametrize("delay", [0, 2, 12])
+def test_missing_exit(leg, delay):
+    start, entry, end, model = leg
+    assert outcome(start, entry, replace(end, time=entry.time + delay * STEP), model) == {}
