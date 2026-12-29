@@ -29,6 +29,7 @@ from . import __version__
 from .arbitrage import ArbitrageReport, check_surface
 from .heston import HestonError, HestonParams
 from .implied_vol import ImpliedVolError
+from .joint import fit_svi_joint
 from .market import DEFAULT_HESTON, MarketData, MarketSpec, generate_market, load_market
 from .plotting import fit_error_vs_true, write_report_html
 from .svi import SliceFit, fit_svi_surface
@@ -143,12 +144,14 @@ def _load_market(path: str) -> MarketData:
         raise CliError(f"malformed market file {path}: {e!r}") from e
 
 
-def _calibrate(market: MarketData, market_file: str) -> tuple[list[SliceFit], dict]:
+def _calibrate(
+    market: MarketData, market_file: str, joint: bool = False
+) -> tuple[list[SliceFit], dict]:
     slices = market.slices()
     if not slices:
         raise CliError("market has no usable quotes (all implied vols are nan)")
     try:
-        fits = fit_svi_surface(slices)
+        fits, dropped = fit_svi_joint(slices) if joint else (fit_svi_surface(slices), None)
     except ValueError as e:
         raise CliError(f"cannot fit SVI: {e}") from e
     failed = [f for f in fits if not f.success or not math.isfinite(f.rmse_vol_points)]
@@ -161,6 +164,9 @@ def _calibrate(market: MarketData, market_file: str) -> tuple[list[SliceFit], di
         "slices": [f.to_dict() for f in fits],
         "error_vs_true": fit_error_vs_true(fits, market),
     }
+    if dropped is not None:
+        blob["method"] = "joint"
+        blob["dropped"] = dropped
     return fits, blob
 
 
@@ -192,8 +198,10 @@ def _write_json(path: Path, blob: dict) -> None:
 
 def cmd_calibrate(args: argparse.Namespace) -> int:
     market = _load_market(args.market)
-    fits, blob = _calibrate(market, args.market)
+    fits, blob = _calibrate(market, args.market, args.joint)
     _print_fit_table(fits, blob)
+    if args.joint:
+        print(f"quotes set aside as outliers, by expiry: {blob['dropped']}")
     _write_json(Path(args.output), blob)
     print(f"wrote {args.output}")
     return EXIT_OK
@@ -389,6 +397,11 @@ def _build_parser() -> argparse.ArgumentParser:
     p = add("calibrate", cmd_calibrate, "fit SVI to every expiry of a market")
     p.add_argument("market", help="market file (.json or .csv)")
     p.add_argument("-o", "--output", default="fit.json", help="fit JSON (fit.json)")
+    p.add_argument(
+        "--joint",
+        action="store_true",
+        help="fit all expiries together without crossings and set stale quotes aside",
+    )
 
     p = add("check", cmd_check, "check fitted slices for butterfly/calendar arbitrage")
     p.add_argument("fit", help="fit JSON from 'vsl calibrate'")
