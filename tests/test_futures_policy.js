@@ -83,3 +83,12 @@ test('the full hour is required even when entry and exit exist', () => {
   rows[7].es = 0;
   assert.equal(runBacktest(rows, {hold: 60}).skippedMissing, 1);
 });
+
+
+test('hedge effectiveness preserves negative values and is invariant to dollar units', () => {
+  for (const scale of [1, 100]) {
+    const risk = hedgeRisk([-1, 0, 1].map(x => ({net: 2 * x * scale, unhedged: x * scale})));
+    assert.equal(risk.varianceReduction, -300);
+    assert.equal(risk.hedgedSD, 2 * scale);
+  }
+});
