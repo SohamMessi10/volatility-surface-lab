@@ -22,3 +22,11 @@ def test_simulation_isolated(tmp_path, capsys):
     assert main(["--simulate", "--daily", str(daily), "-o", str(page)]) == 3
     assert "cannot be paired" in capsys.readouterr().err
     assert not page.exists()
+
+
+@pytest.mark.parametrize("option", ["--quotes", "--news"])
+def test_external_supplement(tmp_path, option, capsys):
+    page = tmp_path / "report.html"
+    assert main(["--simulate", option, "external.csv", "-o", str(page)]) == 3
+    assert "require --bars or --yahoo" in capsys.readouterr().err
+    assert not page.exists()
