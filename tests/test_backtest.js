@@ -100,3 +100,19 @@ test('missing entry, interior bar, invalid price, missing ratio and midnight inv
     });
   }
 });
+
+test('cumulative drawdown is measured from the running peak, including starting equity', () => {
+  const trades = [-10, 5, 25, -14, 0].map((net, i) => ({
+    signal: '2026-01-0' + (i + 1) + 'T10:00-05:00', net, gross: net + 1,
+    cost: 1, unhedged: net - 3
+  }));
+  assert.deepEqual(summarizeTrades(trades), {
+    count: 5, net: 6, gross: 11, cost: 5, mean: 1.2, winRate: 40,
+    maxDrawdown: -14, unhedged: -9, delta: 3, days: 5, interval: [3, 3]
+  });
+  assert.equal(summarizeTrades(trades.slice(0, 4)).interval, null);
+  assert.deepEqual(summarizeTrades([]), {
+    count: 0, net: 0, gross: 0, cost: 0, mean: null, winRate: null,
+    maxDrawdown: 0, unhedged: 0, delta: null, days: 0, interval: null
+  });
+});
