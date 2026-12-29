@@ -4,7 +4,7 @@ from datetime import UTC, datetime
 
 import pytest
 
-from volsurface.futures import STEP, Bar, read_bars, read_news
+from volsurface.futures import STEP, Bar, add_quotes, read_bars, read_news
 
 
 def test_repeated_wall_clock(tmp_path):
@@ -46,3 +46,23 @@ def test_row_width(tmp_path, row):
     path.write_text("timestamp,es,nq,zn\n" + row + "\n")
     with pytest.raises(ValueError, match="column count at line 2"):
         read_bars(path)
+
+
+@pytest.fixture
+def book(tmp_path):
+    close = datetime(2026, 6, 2, 14, 5, tzinfo=UTC)
+    path = tmp_path / "quotes.csv"
+
+    def collect(*rows):
+        path.write_text(
+            "timestamp,bid,ask,bid_size,ask_size\n" + "".join(f"2026-06-02T{r}\n" for r in rows)
+        )
+        return add_quotes([Bar(close, 10, 20, 30), Bar(close + STEP, 10, 20, 30)], path)
+
+    return collect
+
+
+@pytest.mark.parametrize("ask", [99, 100])
+def test_locked_quote(book, ask):
+    with pytest.raises(ValueError, match="bid < ask"):
+        book(f"14:02Z,100,{ask},7,4")
