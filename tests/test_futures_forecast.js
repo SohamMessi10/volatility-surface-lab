@@ -39,3 +39,16 @@ test('a missing range interrupts precisely the affected twenty-session windows',
   assert.ok(study.slice(20, 40).every(row => row.mean === null));
   assert.ok(study[40].mean);
 });
+
+
+test('missing RV interrupts both HAR windows but leaves AR intact', () => {
+  const rows = sessions(140);
+  rows[110].rv = null;
+  const study = rangeStudy(rows);
+  for (const key of ['har', 'vxn']) {
+    assert.ok(study[109][key]);
+    assert.ok(study.slice(110, 132).every(row => row[key] === null));
+    assert.ok(study[132][key]);
+  }
+  assert.ok(study[110].ar);
+});
