@@ -29,6 +29,7 @@ dependencies = [
 
 [project.optional-dependencies]
 fetch = ["yfinance>=1.8"]  # optional: `vsl fetch` (Yahoo data is for personal use only)
+research = ["arch>=9", "yfinance>=1.8"]  # optional: `python -m volsurface.vrp`
 dev = [
     "pytest>=9.2",
     "hypothesis>=6.170",

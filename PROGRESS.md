@@ -18,7 +18,7 @@ Linux x86_64, Intel Xeon @ 2.30 GHz, 4 vCPU, Python 3.12.3, numpy 2.5.4, scipy 1
 | 5 | Raw SVI per-expiry calibration (constraints + Lee wing bound exact, 18-start least squares) | VERIFIED | `tests/test_svi.py`, `tests/test_pipeline.py` |
 | 6 | Static-arbitrage checks: Durrleman butterfly, calendar total variance | VERIFIED | `tests/test_arbitrage.py`, `tests/test_pipeline.py` |
 | 7 | CLI `vsl` (generate / calibrate / check / plot / run) + interactive HTML report | VERIFIED | `tests/test_cli.py`, `tests/test_plotting.py`, rendered in headless Chromium at 1280 px and 390 px |
-| 7b | GitHub Pages demo from `/docs` | BLOCKED | Pages files committed; enabling Pages needs a repo-settings change this session cannot make (see README) |
+| 7b | GitHub Pages demo from `/docs` | VERIFIED | Live on 2026-12-26: page text loads at sohammessi10.github.io/volatility-surface-lab; the 3D render was not checked by eye |
 | 9 | README (math, architecture, measured results, design notes) | VERIFIED | Numbers cross-checked against `benchmarks/results.json`; Mermaid diagram rendered with mermaid 11.12; example commands executed |
 | 8 | `vsl fetch` (real SPY chain via yfinance, optional extra) | VERIFIED | Offline tests with a fake chain (`tests/test_fetch.py`); live run on 2026-11-19: 949 SPY quotes, 6 expiries (see "Live SPY run" below) |
 
@@ -185,3 +185,15 @@ Linux x86_64, Intel Xeon @ 2.30 GHz, 4 vCPU, Python 3.12.3, numpy 2.5.4, scipy 1
   raised max RMSE to 0.62 and lowered inside-bid-ask to 182/949. Raw SVI lacks the flexibility.
 - Arbitrage: none inside quoted ranges; 6 butterfly + 4 calendar violations in extrapolated wings.
 - No quote data committed (`data/` is git-ignored); only aggregate statistics are recorded.
+
+### Roadmap step 1: variance risk premium and snapshots (2026-12-26)
+- Branch `claude/vibrant-fermat-uc40ge` has no unmerged commits (merged in PR #3).
+- VRP development period: VERIFIED. 227 trades; numbers in `research/vrp/results-dev.json`. Trade
+  count, mean, Sharpe, worst trade and filter result were matched by a separate pandas calculation.
+- VRP final period (2019 to 2026): VERIFIED, both rules FAILED the pre-registered test. Run once on
+  the author's Mac on 2026-12-26 with Yahoo data (7,038 rows, checksum in
+  `research/vrp/manifest-final.json`). 91 trades; always short at expected cost: mean -0.02
+  [-5.55, 3.32]. Trade count, dates and mean strike were matched separately using the NYSE calendar
+  and the VIX mirror, as were the worst trade's dates and realized vol (88.05 in the result file).
+- Daily snapshot: VERIFIED that the macOS schedule on the author's Mac saved the first real SPY chain
+  on 2026-12-28. The quotes in that file have not been reviewed.

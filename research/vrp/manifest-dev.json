@@ -1,0 +1,8 @@
+{
+  "source": "arch sp500 + https://raw.githubusercontent.com/datasets/finance-vix/main/data/vix-daily.csv",
+  "first_date": "1999-01-04",
+  "last_date": "2018-12-31",
+  "rows": 5030,
+  "index_days_without_vix": 1,
+  "sha256": "f1dadea2d997e789ad95daaf405c318cc46c841528f0f050111001ae6e0a09fa"
+}
