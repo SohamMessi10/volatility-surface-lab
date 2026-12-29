@@ -58,3 +58,12 @@ test('negative betas put both legs on the same side', () => {
     assert.equal(trade.esQty, 2 * trade.nqQty);
   }
 });
+
+
+test('flipping the gap reverses gross returns and preserves round trip costs', () => {
+  const [long] = runBacktest(tape()).trades;
+  const [short] = runBacktest(tape({gap: 2})).trades;
+  assert.equal(short.gross, -long.gross);
+  assert.equal(short.cost, long.cost);
+  assert.equal(short.net + long.net, -2 * long.cost);
+});
